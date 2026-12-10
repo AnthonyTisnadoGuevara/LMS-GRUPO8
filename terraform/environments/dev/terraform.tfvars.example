@@ -31,3 +31,11 @@ cidr_subredes_privadas_datos = [
 # La capa compute requiere valores aprobados para: imagen_api_tag, certificado_tls_arn, origen_frontend,
 # cpu_tarea_api, memoria_tarea_api, cantidad_deseada_api, retencion_logs_dias y los seis ARN de secretos.
 # Agregue esos valores solo en el archivo local de variables, nunca incluya valores de secretos aquí.
+
+# Aurora PostgreSQL requiere decisiones aprobadas antes de planificar:
+# version_motor_aurora, nombre_base_datos_aurora, usuario_administrador_aurora,
+# clase_instancia_writer_aurora, clase_instancia_reader_aurora,
+# retencion_backups_aurora_dias, ventana_backup_aurora, ventana_mantenimiento_aurora,
+# exportaciones_logs_aurora, aplicar_cambios_aurora_inmediatamente,
+# permitir_actualizacion_mayor_aurora, actualizar_version_menor_aurora_automaticamente,
+# prioridad_promocion_reader_aurora e identificador_snapshot_final_aurora.

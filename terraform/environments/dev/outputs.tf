@@ -107,3 +107,29 @@ output "arn_grupo_logs_api" {
   description = "ARN del grupo de CloudWatch Logs de la API."
   value       = module.compute.arn_grupo_logs_api
 }
+
+output "identificador_cluster_aurora" {
+  description = "Identificador del clúster Aurora PostgreSQL del entorno dev."
+  value       = module.database.identificador_cluster
+}
+
+output "endpoint_writer_aurora" {
+  description = "Endpoint Writer del clúster Aurora PostgreSQL."
+  value       = module.database.endpoint_writer
+}
+
+output "endpoint_reader_aurora" {
+  description = "Endpoint Reader del clúster Aurora PostgreSQL."
+  value       = module.database.endpoint_reader
+}
+
+output "puerto_aurora" {
+  description = "Puerto PostgreSQL del clúster Aurora."
+  value       = module.database.puerto
+}
+
+output "arn_secreto_administrador_aurora" {
+  description = "ARN del secreto maestro administrado por RDS; no expone el valor."
+  value       = module.database.arn_secreto_administrador
+  sensitive   = true
+}

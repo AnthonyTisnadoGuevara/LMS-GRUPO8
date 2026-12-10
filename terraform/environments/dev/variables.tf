@@ -232,3 +232,79 @@ variable "secreto_jwt_arn" {
   description = "ARN del secreto que contiene la clave de firma JWT del backend."
   type        = string
 }
+
+variable "version_motor_aurora" {
+  description = "Versión de Aurora PostgreSQL aprobada para el entorno dev."
+  type        = string
+}
+
+variable "nombre_base_datos_aurora" {
+  description = "Nombre aprobado de la base inicial del clúster Aurora."
+  type        = string
+}
+
+variable "usuario_administrador_aurora" {
+  description = "Usuario maestro inicial administrado por RDS mediante Secrets Manager."
+  type        = string
+}
+
+variable "puerto_postgresql_aurora" {
+  description = "Puerto de Aurora PostgreSQL; 5432 es la referencia técnica del motor."
+  type        = number
+  default     = 5432
+}
+
+variable "clase_instancia_writer_aurora" {
+  description = "Clase aprobada para la instancia Writer de Aurora."
+  type        = string
+}
+
+variable "clase_instancia_reader_aurora" {
+  description = "Clase aprobada para la instancia Reader/Failover de Aurora."
+  type        = string
+}
+
+variable "retencion_backups_aurora_dias" {
+  description = "Retención aprobada en días para los backups automáticos de Aurora."
+  type        = number
+}
+
+variable "ventana_backup_aurora" {
+  description = "Ventana UTC aprobada para backups automáticos de Aurora."
+  type        = string
+}
+
+variable "ventana_mantenimiento_aurora" {
+  description = "Ventana UTC aprobada para mantenimiento de Aurora."
+  type        = string
+}
+
+variable "exportaciones_logs_aurora" {
+  description = "Tipos de logs de Aurora PostgreSQL que se exportarán a CloudWatch Logs."
+  type        = list(string)
+}
+
+variable "aplicar_cambios_aurora_inmediatamente" {
+  description = "Define si los cambios de Aurora se aplican inmediatamente o esperan mantenimiento."
+  type        = bool
+}
+
+variable "permitir_actualizacion_mayor_aurora" {
+  description = "Define si se permiten actualizaciones mayores del motor de Aurora."
+  type        = bool
+}
+
+variable "actualizar_version_menor_aurora_automaticamente" {
+  description = "Define si RDS aplica actualizaciones menores automáticamente a las instancias Aurora."
+  type        = bool
+}
+
+variable "prioridad_promocion_reader_aurora" {
+  description = "Prioridad aprobada de promoción de la instancia Reader durante failover, entre 0 y 15."
+  type        = number
+}
+
+variable "identificador_snapshot_final_aurora" {
+  description = "Identificador aprobado para el snapshot final si se elimina Aurora tras desactivar su protección."
+  type        = string
+}

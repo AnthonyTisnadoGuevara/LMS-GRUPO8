@@ -30,6 +30,24 @@ mock_provider "aws" {
   }
 }
 
+# Valores simulados de Aurora para validar módulos sin crear recursos reales.
+variables {
+  version_motor_aurora                            = "version-simulada"
+  nombre_base_datos_aurora                        = "lms_test"
+  usuario_administrador_aurora                    = "usuario_test"
+  clase_instancia_writer_aurora                   = "clase-writer-simulada"
+  clase_instancia_reader_aurora                   = "clase-reader-simulada"
+  retencion_backups_aurora_dias                   = 7
+  ventana_backup_aurora                           = "03:00-04:00"
+  ventana_mantenimiento_aurora                    = "sun:04:00-sun:05:00"
+  exportaciones_logs_aurora                       = ["postgresql"]
+  aplicar_cambios_aurora_inmediatamente           = false
+  permitir_actualizacion_mayor_aurora             = false
+  actualizar_version_menor_aurora_automaticamente = true
+  prioridad_promocion_reader_aurora               = 1
+  identificador_snapshot_final_aurora             = "snapshot-simulado"
+}
+
 run "crea_componentes_compute_con_proveedor_simulado" {
   command = apply
 
