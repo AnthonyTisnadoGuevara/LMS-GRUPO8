@@ -1,0 +1,66 @@
+# Red de LMSIAC con Terraform
+
+Este directorio define la red de AWS del proyecto. La configuración del entorno de desarrollo se ejecuta desde `terraform/environments/dev` y reutiliza el módulo `terraform/modules/networking`.
+
+## Componentes
+
+- Una VPC IPv4 con soporte DNS y nombres DNS habilitados.
+- Dos subredes públicas, distribuidas en las dos zonas de disponibilidad configuradas. Asignan direcciones IPv4 públicas automáticamente y usan la tabla de rutas pública, que dirige el tráfico `0.0.0.0/0` al Internet Gateway.
+- Dos subredes privadas para aplicaciones, una por zona. Comparten una tabla de rutas privada; cuando el NAT Gateway está habilitado, esta tabla dirige el tráfico `0.0.0.0/0` al NAT.
+- Dos subredes privadas para datos, una por zona. Usan una tabla de rutas independiente y no reciben una ruta de salida a Internet.
+- Un Internet Gateway asociado a la VPC.
+- Un NAT Gateway público opcional con una dirección IP elástica. Está desactivado por defecto y, al habilitarlo, se ubica en la primera subred pública. Las dos subredes de aplicaciones comparten ese NAT; el tráfico de la segunda zona puede cruzar zonas y el NAT es un punto único de disponibilidad. Considere ese coste y limitación antes de habilitarlo.
+
+El módulo etiqueta los recursos con `Name`, `Proyecto` y `Entorno`; también agrega `Tipo` a los recursos de red cuando corresponde. Los valores de ejemplo usan el proyecto `lmsiac`, el entorno `dev` y la región `us-east-1`; esta región no constituye una decisión definitiva.
+
+## Requisitos de versión
+
+La configuración requiere Terraform `>= 1.16.5` y el proveedor oficial `hashicorp/aws` con la restricción `~> 6.75.0`. El archivo `environments/dev/.terraform.lock.hcl` conserva la selección exacta y sus sumas de verificación. La región del proveedor se toma de `aws_region`.
+
+## Variables
+
+Las variables se declaran en `modules/networking/variables.tf` y se exponen desde `environments/dev/variables.tf`. `environments/dev/terraform.tfvars.example` contiene los valores de ejemplo:
+
+| Variable | Uso |
+|---|---|
+| `nombre_proyecto` | Prefijo para identificar los recursos. |
+| `entorno` | Identificador del entorno. |
+| `aws_region` | Región configurada para el proveedor AWS. |
+| `cidr_vpc` | Bloque IPv4 de la VPC. |
+| `zonas_disponibilidad` | Dos zonas distintas de la región, en el orden usado por las subredes. |
+| `cidr_subredes_publicas` | Dos bloques IPv4 de subredes públicas. |
+| `cidr_subredes_privadas_aplicaciones` | Dos bloques IPv4 de subredes de aplicaciones. |
+| `cidr_subredes_privadas_datos` | Dos bloques IPv4 de subredes de datos. |
+| `nat_gateway_habilitado` | Activa el NAT Gateway y la ruta de salida de aplicaciones; predeterminado `false`. |
+
+Terraform valida el formato y alineación IPv4, la cantidad de dos zonas y subredes por grupo, la pertenencia de las subredes al CIDR de la VPC y la ausencia de solapamientos entre las seis subredes.
+
+## Salidas
+
+El módulo y el entorno `dev` exponen:
+
+- `id_vpc`, `cidr_vpc` y `nombre_vpc`.
+- `id_internet_gateway`.
+- Identificadores y CIDR de los grupos de subredes públicas, privadas de aplicaciones y privadas de datos.
+- Identificadores de las tablas de rutas pública y privadas.
+- `nat_gateway_habilitado` e `id_nat_gateway`; el identificador es `null` cuando el NAT está desactivado.
+
+## Formato y validación
+
+Desde la raíz del repositorio:
+
+```powershell
+terraform fmt -recursive
+```
+
+Desde `terraform/environments/dev`:
+
+```powershell
+terraform init -backend=false
+terraform validate
+terraform plan -refresh=false -var-file terraform.tfvars.example
+```
+
+La inicialización y validación no crean infraestructura. Para generar un plan el proveedor AWS puede requerir una cuenta y credenciales disponibles localmente; no almacene credenciales en este repositorio. En la última validación documentada, `fmt` y `validate` pasaron. El plan no se pudo completar porque se ejecutó sin fuentes de credenciales AWS y Terraform rechazó el perfil de prueba inexistente. No se ejecutó `terraform apply`.
+
+Antes de realizar una aplicación, revise la cuenta, región, CIDR, rutas y costes, especialmente el NAT Gateway. No ejecute `apply` sin revisión y autorización para el entorno AWS objetivo.
