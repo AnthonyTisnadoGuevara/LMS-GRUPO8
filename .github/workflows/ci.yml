@@ -1,0 +1,125 @@
+name: Integración continua
+
+on:
+  push:
+    branches:
+      - "feature/**"
+      - develop
+  pull_request:
+    branches:
+      - develop
+  workflow_dispatch:
+
+permissions:
+  contents: read
+
+concurrency:
+  group: ci-${{ github.workflow }}-${{ github.ref }}
+  cancel-in-progress: true
+
+jobs:
+  backend:
+    name: Backend · Java 21 y Maven
+    runs-on: windows-latest
+    steps:
+      - name: Obtener código
+        uses: actions/checkout@v7
+
+      - name: Configurar Java 21
+        uses: actions/setup-java@v6
+        with:
+          distribution: temurin
+          java-version: "21"
+          cache: maven
+
+      - name: Ejecutar pruebas y verificación Maven
+        shell: pwsh
+        run: .\mvnw.cmd --batch-mode --no-transfer-progress clean verify
+
+      - name: Publicar informes de pruebas del backend
+        if: always()
+        uses: actions/upload-artifact@v7
+        with:
+          name: informes-backend-${{ github.run_id }}
+          path: "**/target/surefire-reports/*.xml"
+          if-no-files-found: warn
+
+  frontend:
+    name: Frontend · Node.js 24
+    runs-on: ubuntu-latest
+    defaults:
+      run:
+        working-directory: frontend
+    steps:
+      - name: Obtener código
+        uses: actions/checkout@v7
+
+      - name: Configurar Node.js 24
+        uses: actions/setup-node@v7
+        with:
+          node-version: "24"
+          cache: npm
+          cache-dependency-path: frontend/package-lock.json
+
+      - name: Instalar dependencias desde el lockfile
+        run: npm ci --no-audit --no-fund
+
+      - name: Ejecutar pruebas disponibles
+        run: npm test -- --reporter=default
+
+      - name: Compilar frontend para producción
+        run: npm run build
+
+  terraform:
+    name: Terraform · formato, validación y pruebas
+    runs-on: ubuntu-latest
+    steps:
+      - name: Obtener código
+        uses: actions/checkout@v7
+
+      - name: Detectar configuración de Terraform
+        id: detectar
+        shell: bash
+        run: |
+          if find terraform -type f -name '*.tf' -print -quit 2>/dev/null | grep -q .; then
+            echo "disponible=true" >> "$GITHUB_OUTPUT"
+          else
+            echo "disponible=false" >> "$GITHUB_OUTPUT"
+          fi
+
+      - name: Informar que aún no hay Terraform en esta rama
+        if: steps.detectar.outputs.disponible != 'true'
+        run: echo 'No se encontraron archivos Terraform en esta rama; las validaciones se ejecutarán cuando se incorpore terraform/.' >> "$GITHUB_STEP_SUMMARY"
+
+      - name: Configurar Terraform
+        if: steps.detectar.outputs.disponible == 'true'
+        uses: hashicorp/setup-terraform@v4
+        with:
+          terraform_version: "1.16.5"
+          terraform_wrapper: false
+
+      - name: Revisar formato recursivo
+        if: steps.detectar.outputs.disponible == 'true'
+        working-directory: terraform
+        run: terraform fmt -check -recursive
+
+      - name: Inicializar sin backend remoto
+        if: steps.detectar.outputs.disponible == 'true'
+        working-directory: terraform/environments/dev
+        run: terraform init -backend=false -input=false -no-color
+
+      - name: Validar configuración
+        if: steps.detectar.outputs.disponible == 'true'
+        working-directory: terraform/environments/dev
+        run: terraform validate -no-color
+
+      - name: Ejecutar pruebas declarativas si existen
+        if: steps.detectar.outputs.disponible == 'true'
+        working-directory: terraform/environments/dev
+        shell: bash
+        run: |
+          if find . -type f -name '*.tftest.hcl' -print -quit | grep -q .; then
+            terraform test -no-color
+          else
+            echo 'No hay pruebas .tftest.hcl en este entorno; se omite terraform test.' >> "$GITHUB_STEP_SUMMARY"
+          fi
