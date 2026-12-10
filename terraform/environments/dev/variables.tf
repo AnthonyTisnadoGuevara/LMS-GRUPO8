@@ -119,11 +119,6 @@ variable "cidr_subredes_privadas_datos" {
   }
 }
 
-variable "nat_gateway_habilitado" {
-  description = "Controla la creación del NAT Gateway para la salida de las subredes privadas de aplicaciones."
-  type        = bool
-  default     = false
-}
 
 variable "cidr_entrada_https" {
   description = "Lista obligatoria de bloques IPv4 institucionales o del laboratorio autorizados para acceder al balanceador mediante HTTPS."

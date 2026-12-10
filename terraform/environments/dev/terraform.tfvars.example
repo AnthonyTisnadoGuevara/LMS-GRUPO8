@@ -25,7 +25,5 @@ cidr_subredes_privadas_datos = [
   "10.0.21.0/24",
 ]
 
-nat_gateway_habilitado = false
-
 # Antes de planificar, agregue aquí el CIDR IPv4 autorizado por la institución o el laboratorio.
 # Incorpore cidr_entrada_https con el CIDR IPv4 autorizado por la institución o el laboratorio.

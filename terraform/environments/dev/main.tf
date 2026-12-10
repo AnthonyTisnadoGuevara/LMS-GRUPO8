@@ -13,7 +13,6 @@ module "networking" {
   cidr_subredes_publicas              = var.cidr_subredes_publicas
   cidr_subredes_privadas_aplicaciones = var.cidr_subredes_privadas_aplicaciones
   cidr_subredes_privadas_datos        = var.cidr_subredes_privadas_datos
-  nat_gateway_habilitado              = var.nat_gateway_habilitado
 }
 
 module "security" {

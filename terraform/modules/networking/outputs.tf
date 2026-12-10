@@ -53,9 +53,9 @@ output "id_tabla_rutas_publicas" {
   value       = aws_route_table.publica.id
 }
 
-output "id_tabla_rutas_privadas_aplicaciones" {
-  description = "Identificador de la tabla de rutas privadas de aplicaciones."
-  value       = aws_route_table.privada_aplicaciones.id
+output "ids_tablas_rutas_privadas_aplicaciones" {
+  description = "Identificadores de las tablas de rutas privadas de aplicaciones, en el orden de las zonas de disponibilidad."
+  value       = aws_route_table.privada_aplicaciones[*].id
 }
 
 output "id_tabla_rutas_privadas_datos" {
@@ -63,12 +63,22 @@ output "id_tabla_rutas_privadas_datos" {
   value       = aws_route_table.privada_datos.id
 }
 
-output "nat_gateway_habilitado" {
-  description = "Indica si el entorno crea un NAT Gateway para las subredes de aplicaciones."
-  value       = var.nat_gateway_habilitado
-}
-
-output "id_nat_gateway" {
-  description = "Identificador del NAT Gateway; null cuando el recurso no se crea."
-  value       = var.nat_gateway_habilitado ? aws_nat_gateway.principal[0].id : null
+output "nat_por_zona" {
+  description = "Identificadores y rutas de los NAT Gateway y sus Elastic IP, asociados por zona de disponibilidad."
+  value = {
+    for indice, zona in var.zonas_disponibilidad : zona => {
+      id_nat_gateway          = aws_nat_gateway.aplicaciones[indice].id
+      id_nat_gateway_en_ruta  = aws_route.privada_aplicaciones_nat[indice].nat_gateway_id
+      id_elastic_ip           = aws_eip.nat[indice].id
+      id_elastic_ip_asignada  = aws_nat_gateway.aplicaciones[indice].allocation_id
+      ip_publica              = aws_eip.nat[indice].public_ip
+      id_subred_publica       = aws_subnet.publica[indice].id
+      id_subred_nat           = aws_nat_gateway.aplicaciones[indice].subnet_id
+      id_subred_aplicaciones  = aws_subnet.privada_aplicaciones[indice].id
+      id_subred_asociada      = aws_route_table_association.privada_aplicaciones[indice].subnet_id
+      id_tabla_rutas          = aws_route_table.privada_aplicaciones[indice].id
+      id_tabla_rutas_asociada = aws_route_table_association.privada_aplicaciones[indice].route_table_id
+      destino_ruta_ipv4       = aws_route.privada_aplicaciones_nat[indice].destination_cidr_block
+    }
+  }
 }

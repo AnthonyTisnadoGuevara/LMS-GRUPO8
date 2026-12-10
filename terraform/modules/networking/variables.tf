@@ -118,9 +118,3 @@ variable "cidr_subredes_privadas_datos" {
     error_message = "Los CIDR de las seis subredes no deben solaparse entre sí."
   }
 }
-
-variable "nat_gateway_habilitado" {
-  description = "Controla la creación del NAT Gateway para la salida de las subredes privadas de aplicaciones."
-  type        = bool
-  default     = false
-}

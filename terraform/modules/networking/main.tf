@@ -92,21 +92,23 @@ resource "aws_route_table_association" "publica" {
 }
 
 resource "aws_route_table" "privada_aplicaciones" {
+  count  = length(var.zonas_disponibilidad)
   vpc_id = aws_vpc.principal.id
 
   tags = {
-    Name     = "${var.nombre_proyecto}-${var.entorno}-rutas-aplicaciones"
+    Name     = "${var.nombre_proyecto}-${var.entorno}-rutas-aplicaciones-${count.index + 1}"
     Proyecto = var.nombre_proyecto
     Entorno  = var.entorno
     Tipo     = "rutas-privadas-aplicaciones"
+    Zona     = var.zonas_disponibilidad[count.index]
   }
 }
 
 resource "aws_route_table_association" "privada_aplicaciones" {
-  count = 2
+  count = length(var.zonas_disponibilidad)
 
   subnet_id      = aws_subnet.privada_aplicaciones[count.index].id
-  route_table_id = aws_route_table.privada_aplicaciones.id
+  route_table_id = aws_route_table.privada_aplicaciones[count.index].id
 }
 
 resource "aws_route_table" "privada_datos" {
@@ -128,38 +130,40 @@ resource "aws_route_table_association" "privada_datos" {
 }
 
 resource "aws_eip" "nat" {
-  count  = var.nat_gateway_habilitado ? 1 : 0
+  count  = length(var.zonas_disponibilidad)
   domain = "vpc"
 
   tags = {
-    Name     = "${var.nombre_proyecto}-${var.entorno}-nat-eip"
+    Name     = "${var.nombre_proyecto}-${var.entorno}-nat-eip-${count.index + 1}"
     Proyecto = var.nombre_proyecto
     Entorno  = var.entorno
     Tipo     = "nat"
+    Zona     = var.zonas_disponibilidad[count.index]
   }
 }
 
-resource "aws_nat_gateway" "principal" {
-  count = var.nat_gateway_habilitado ? 1 : 0
+resource "aws_nat_gateway" "aplicaciones" {
+  count = length(var.zonas_disponibilidad)
 
   allocation_id     = aws_eip.nat[count.index].id
-  subnet_id         = aws_subnet.publica[0].id
+  subnet_id         = aws_subnet.publica[count.index].id
   connectivity_type = "public"
 
   depends_on = [aws_internet_gateway.principal]
 
   tags = {
-    Name     = "${var.nombre_proyecto}-${var.entorno}-nat"
+    Name     = "${var.nombre_proyecto}-${var.entorno}-nat-${count.index + 1}"
     Proyecto = var.nombre_proyecto
     Entorno  = var.entorno
     Tipo     = "nat"
+    Zona     = var.zonas_disponibilidad[count.index]
   }
 }
 
 resource "aws_route" "privada_aplicaciones_nat" {
-  count = var.nat_gateway_habilitado ? 1 : 0
+  count = length(var.zonas_disponibilidad)
 
-  route_table_id         = aws_route_table.privada_aplicaciones.id
+  route_table_id         = aws_route_table.privada_aplicaciones[count.index].id
   destination_cidr_block = "0.0.0.0/0"
-  nat_gateway_id         = aws_nat_gateway.principal[count.index].id
+  nat_gateway_id         = aws_nat_gateway.aplicaciones[count.index].id
 }

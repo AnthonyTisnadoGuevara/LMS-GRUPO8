@@ -53,9 +53,9 @@ output "id_tabla_rutas_publicas" {
   value       = module.networking.id_tabla_rutas_publicas
 }
 
-output "id_tabla_rutas_privadas_aplicaciones" {
-  description = "Identificador de la tabla de rutas privadas de aplicaciones."
-  value       = module.networking.id_tabla_rutas_privadas_aplicaciones
+output "ids_tablas_rutas_privadas_aplicaciones" {
+  description = "Identificadores de las tablas de rutas privadas de aplicaciones, en el orden de las zonas de disponibilidad."
+  value       = module.networking.ids_tablas_rutas_privadas_aplicaciones
 }
 
 output "id_tabla_rutas_privadas_datos" {
@@ -63,14 +63,9 @@ output "id_tabla_rutas_privadas_datos" {
   value       = module.networking.id_tabla_rutas_privadas_datos
 }
 
-output "nat_gateway_habilitado" {
-  description = "Indica si el entorno crea un NAT Gateway para las subredes de aplicaciones."
-  value       = module.networking.nat_gateway_habilitado
-}
-
-output "id_nat_gateway" {
-  description = "Identificador del NAT Gateway; null cuando el recurso no se crea."
-  value       = module.networking.id_nat_gateway
+output "nat_por_zona" {
+  description = "Identificadores y rutas de los NAT Gateway y sus Elastic IP, asociados por zona de disponibilidad."
+  value       = module.networking.nat_por_zona
 }
 
 output "id_grupo_balanceador" {
