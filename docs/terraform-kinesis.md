@@ -2,13 +2,15 @@
 
 Esta infraestructura es independiente de la aplicación ECS/ECR del workflow `cd.yml` y del workflow CI. Se limita a un stream temporal de Amazon Kinesis Video Streams y dos políticas IAM específicas para ese stream. No crea ni modifica VPC, NAT Gateway, ALB, ECS, Aurora, backups, snapshots ni el bucket que guarda el estado Terraform. No inicia productores, consumidores ni transmisiones de video.
 
+La configuración paso a paso de GitHub Environments, variables y rol AWS OIDC está en [Preparar GitHub Actions y AWS OIDC para Kinesis](github-aws-oidc-kinesis.md).
+
 ## Workflows
 
 | Workflow | Activación | Acciones |
 |---|---|---|
 | `.github/workflows/terraform-validate.yml` | Push a `feature/github-actions-cd` si cambia Terraform o el workflow; PR hacia `develop` con esos cambios; también manual. | `terraform fmt -check`, `init -backend=false`, `validate` y `test` con proveedor AWS simulado. No usa OIDC ni AWS. |
-| `.github/workflows/kinesis-demo-deploy.yml` | Solo `workflow_dispatch` desde `feature/github-actions-cd`. | Valida configuración y compuerta, asume rol OIDC, muestra un plan y guarda el plan por 24 horas. `aplicar` espera el ambiente protegido `kinesis-demo-apply` y aplica exactamente el plan aprobado. |
-| `.github/workflows/kinesis-demo-destroy.yml` | Solo `workflow_dispatch` desde `feature/github-actions-cd`. | Exige ambiente `demo` y escribir exactamente `ELIMINAR demo`; presenta `terraform plan -destroy`; el job `destruir` requiere la aprobación independiente `kinesis-demo-destroy` y aplica únicamente el plan aprobado. |
+| `.github/workflows/kinesis-demo-deploy.yml` | Solo `workflow_dispatch` desde `feature/github-actions-cd`. | Valida configuración y compuerta, asume el rol Kinesis OIDC, muestra un plan y guarda el plan por 24 horas. `aplicar` espera la aprobación del Environment protegido `kinesis-demo` y aplica exactamente el plan aprobado. |
+| `.github/workflows/kinesis-demo-destroy.yml` | Solo `workflow_dispatch` desde `feature/github-actions-cd`. | Exige ambiente `demo` y escribir exactamente `ELIMINAR demo`; presenta `terraform plan -destroy`; el job `destruir` espera una aprobación independiente del Environment `kinesis-demo` y aplica únicamente el plan aprobado. |
 
 Terraform aplica un plan de destrucción guardado con `terraform apply destroy.tfplan`: Terraform no acepta un archivo de plan guardado como argumento de `terraform destroy`. Así la acción posterior a la aprobación ejecuta el plan de destrucción que se presentó para revisión, sin recalcular una lista distinta de recursos.
 
@@ -38,27 +40,27 @@ Configurar estas **variables de repositorio**. Ningún valor de cuenta, región,
 |---|---|
 | `AWS_REGION` | Región real en la que se creará el stream. |
 | `AWS_ACCOUNT_ID` | ID de 12 dígitos de la cuenta AWS. |
-| `AWS_ROLE_TO_ASSUME` | ARN del rol IAM para las credenciales temporales OIDC. |
+| `KINESIS_PLAN_ROLE_TO_ASSUME` | ARN del rol OIDC de solo lectura para los jobs de plan. |
+| `KINESIS_AWS_ROLE_TO_ASSUME` | ARN del rol OIDC con permisos acotados de escritura, usado solo tras aprobación. `AWS_ROLE_TO_ASSUME` queda reservado al CD de ECS/ECR. |
 | `TF_STATE_BUCKET` | Bucket S3 persistente existente para Terraform state. |
 | `TF_STATE_REGION` | Región donde reside ese bucket. |
 | `KINESIS_APPLY_GATE_ENABLED` | Mantener ausente/distinto de `true` hasta configurar el ambiente protegido de creación. |
 | `KINESIS_DESTROY_GATE_ENABLED` | Mantener ausente/distinto de `true` hasta configurar el ambiente protegido de eliminación. |
 
-Crear manualmente los ambientes GitHub **antes** de habilitar sus compuertas:
+Crear manualmente el Environment GitHub **antes** de habilitar sus compuertas:
 
-1. `kinesis-demo-apply`, con revisores obligatorios; después configurar `KINESIS_APPLY_GATE_ENABLED=true`.
-2. `kinesis-demo-destroy`, con revisores obligatorios distintos; después configurar `KINESIS_DESTROY_GATE_ENABLED=true`.
+1. `kinesis-demo`, con revisores obligatorios y rama autorizada `feature/github-actions-cd`.
+2. Los jobs de apply y destroy requieren aprobación separada del mismo Environment. Mantén los dos flags deshabilitados hasta verificar la protección; después habilita cada variable por separado.
 
-El job de Terraform no puede comprobar mediante `GITHUB_TOKEN` que un ambiente tenga revisores. Por eso los flags deben habilitarse solo después de revisar sus reglas; con la variable ausente o distinta de `true`, el workflow falla antes de solicitar el rol AWS. La aprobación del ambiente ocurre antes de que arranque el job que ejecuta `apply`.
+El job de Terraform no puede comprobar mediante `GITHUB_TOKEN` que un Environment tenga revisores. Por eso los flags deben habilitarse solo después de revisar sus reglas; con la variable ausente o distinta de `true`, el workflow falla antes de solicitar el rol AWS. La aprobación del Environment ocurre antes de que arranque el job que ejecuta `apply` o aplica el plan destroy.
 
 ### Confianza OIDC del rol
 
 Habilitar el proveedor GitHub OIDC `token.actions.githubusercontent.com` en AWS si aún no existe. La relación de confianza debe aceptar únicamente este repositorio y los sujetos necesarios para planificar y aprobar cada operación:
 
 ```text
-repo:AnthonyTisnadoGuevara/LMS-GRUPO8:ref:refs/heads/feature/github-actions-cd
-repo:AnthonyTisnadoGuevara/LMS-GRUPO8:environment:kinesis-demo-apply
-repo:AnthonyTisnadoGuevara/LMS-GRUPO8:environment:kinesis-demo-destroy
+repo:AnthonyTisnadoGuevara@231799337/LMS-GRUPO8@1490662437:ref:refs/heads/feature/github-actions-cd
+repo:AnthonyTisnadoGuevara@231799337/LMS-GRUPO8@1490662437:environment:kinesis-demo
 ```
 
 El sujeto con `environment:` solo se usa después de pasar la protección del ambiente respectivo. Configurar el `aud` como `sts.amazonaws.com`. No crear access keys permanentes. Los workflows solo conceden `contents: read` y `id-token: write` a los jobs que requieren AWS; la validación Terraform no tiene permiso OIDC.
