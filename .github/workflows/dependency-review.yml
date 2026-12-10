@@ -1,0 +1,25 @@
+name: Revisión de dependencias
+
+on:
+  pull_request:
+    branches:
+      - develop
+
+permissions:
+  contents: read
+  pull-requests: read
+
+jobs:
+  revision-dependencias:
+    name: Revisar dependencias nuevas o actualizadas
+    runs-on: ubuntu-latest
+    steps:
+      - name: Obtener código
+        uses: actions/checkout@v7
+
+      - name: Detectar vulnerabilidades en dependencias añadidas
+        uses: actions/dependency-review-action@v5
+        with:
+          fail-on-severity: high
+          fail-on-scopes: runtime,development,unknown
+          comment-summary-in-pr: never
