@@ -127,6 +127,43 @@ resource "aws_route_table_association" "privada_datos" {
   route_table_id = aws_route_table.privada_datos.id
 }
 
+resource "aws_eip" "nat" {
+  count  = var.nat_gateway_habilitado ? 1 : 0
+  domain = "vpc"
+
+  tags = {
+    Name     = "${var.nombre_proyecto}-${var.entorno}-nat-eip"
+    Proyecto = var.nombre_proyecto
+    Entorno  = var.entorno
+    Tipo     = "nat"
+  }
+}
+
+resource "aws_nat_gateway" "principal" {
+  count = var.nat_gateway_habilitado ? 1 : 0
+
+  allocation_id     = aws_eip.nat[count.index].id
+  subnet_id         = aws_subnet.publica[0].id
+  connectivity_type = "public"
+
+  depends_on = [aws_internet_gateway.principal]
+
+  tags = {
+    Name     = "${var.nombre_proyecto}-${var.entorno}-nat"
+    Proyecto = var.nombre_proyecto
+    Entorno  = var.entorno
+    Tipo     = "nat"
+  }
+}
+
+resource "aws_route" "privada_aplicaciones_nat" {
+  count = var.nat_gateway_habilitado ? 1 : 0
+
+  route_table_id         = aws_route_table.privada_aplicaciones.id
+  destination_cidr_block = "0.0.0.0/0"
+  nat_gateway_id         = aws_nat_gateway.principal[count.index].id
+}
+
 output "id_vpc" {
   description = "Identificador de la VPC creada para el entorno."
   value       = aws_vpc.principal.id
