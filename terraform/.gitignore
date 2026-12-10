@@ -1,0 +1,18 @@
+# Directorios de trabajo locales de Terraform
+.terraform/
+
+# Estado local y registros de fallos
+*.tfstate
+*.tfstate.*
+crash.log
+crash.*.log
+
+# Variables y configuraciones locales
+*.tfvars
+*.tfvars.json
+override.tf
+override.tf.json
+*_override.tf
+*_override.tf.json
+.terraformrc
+terraform.rc
