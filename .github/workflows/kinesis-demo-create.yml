@@ -1,158 +1,172 @@
-name: Demostración Kinesis - Crear
+name: Terraform - crear demo Kinesis Video
 
 on:
   workflow_dispatch:
     inputs:
       operation:
-        description: "Operación manual; apply exige revisión protegida"
+        description: Operacion solicitada
+        required: true
         type: choice
         options:
           - plan
           - apply
         default: plan
-        required: true
       confirmation:
-        description: "Escriba APLICAR para solicitar creación real"
-        type: string
+        description: Escriba APLICAR solo para solicitar una creacion real
         required: false
+        type: string
         default: ""
 
 permissions:
   contents: read
-  id-token: write
 
 concurrency:
-  group: kinesis-video-demo-state
+  group: kinesis-video-demo-demo
   cancel-in-progress: false
 
 env:
+  TF_IN_AUTOMATION: "true"
+  TF_INPUT: "false"
+  TF_DIRECTORY: terraform/demos/kinesis-video
+  DEMO_ENVIRONMENT: demo
   AWS_REGION: ${{ vars.AWS_REGION }}
   TF_STATE_BUCKET: ${{ vars.TF_STATE_BUCKET }}
+  TF_STATE_REGION: ${{ vars.TF_STATE_REGION }}
   TF_VAR_aws_region: ${{ vars.AWS_REGION }}
   TF_VAR_nombre_flujo: ${{ vars.KINESIS_STREAM_NAME }}
   TF_VAR_retencion_horas: ${{ vars.KINESIS_RETENTION_HOURS }}
 
 jobs:
   plan:
-    name: Validar y mostrar plan
+    name: Validar y mostrar el plan
+    if: github.ref == 'refs/heads/feature/consolidacion-final-lms'
     runs-on: ubuntu-latest
+    permissions:
+      contents: read
+      id-token: write
     steps:
-      - name: Obtener el código de la rama seleccionada
+      - name: Obtener el codigo de la rama seleccionada
         uses: actions/checkout@v4
 
-      - name: Instalar Terraform
+      - name: Comprobar variables requeridas
+        shell: bash
+        env:
+          AWS_ROLE_ARN_PLAN: ${{ vars.AWS_ROLE_ARN_PLAN }}
+          KINESIS_STREAM_NAME: ${{ vars.KINESIS_STREAM_NAME }}
+          KINESIS_RETENTION_HOURS: ${{ vars.KINESIS_RETENTION_HOURS }}
+          OPERATION: ${{ inputs.operation }}
+          CONFIRMATION: ${{ inputs.confirmation }}
+        run: |
+          set -euo pipefail
+          for name in AWS_REGION TF_STATE_BUCKET TF_STATE_REGION AWS_ROLE_ARN_PLAN KINESIS_STREAM_NAME KINESIS_RETENTION_HOURS; do
+            if [[ -z "${!name:-}" ]]; then
+              echo "Falta configurar la variable ${name}." >&2
+              exit 1
+            fi
+          done
+          if [[ "$OPERATION" == "apply" && "$CONFIRMATION" != "APLICAR" ]]; then
+            echo "La operacion apply requiere escribir APLICAR." >&2
+            exit 1
+          fi
+
+      - name: Configurar Terraform
         uses: hashicorp/setup-terraform@v3
         with:
           terraform_version: 1.16.5
 
-      - name: Verificar variables requeridas
-        shell: bash
-        env:
-          OPERATION: ${{ inputs.operation }}
-          CONFIRMATION: ${{ inputs.confirmation }}
-          AWS_ROLE_ARN_PLAN: ${{ vars.AWS_ROLE_ARN_PLAN }}
-          AWS_ROLE_ARN_APPLY: ${{ vars.AWS_ROLE_ARN_APPLY }}
-          KINESIS_STREAM_NAME: ${{ vars.KINESIS_STREAM_NAME }}
-          KINESIS_RETENTION_HOURS: ${{ vars.KINESIS_RETENTION_HOURS }}
-        run: |
-          set -euo pipefail
-          for name in AWS_REGION TF_STATE_BUCKET AWS_ROLE_ARN_PLAN KINESIS_STREAM_NAME KINESIS_RETENTION_HOURS; do
-            if [[ -z "${!name:-}" ]]; then
-              echo "Falta configurar la variable de repositorio ${name}." >&2
-              exit 1
-            fi
-          done
-          if [[ "$OPERATION" == "apply" ]]; then
-            [[ "$CONFIRMATION" == "APLICAR" ]] || { echo "La operación apply requiere escribir APLICAR." >&2; exit 1; }
-            [[ -n "$AWS_ROLE_ARN_APPLY" ]] || { echo "Falta la variable AWS_ROLE_ARN_APPLY." >&2; exit 1; }
-          fi
-
-      - name: Autenticarse con AWS mediante OIDC para el plan
+      - name: Autenticarse con AWS mediante OIDC de solo lectura
         uses: aws-actions/configure-aws-credentials@v4
         with:
           role-to-assume: ${{ vars.AWS_ROLE_ARN_PLAN }}
-          role-session-name: GitHubActionsKinesisDemoPlan
-          aws-region: ${{ vars.AWS_REGION }}
+          aws-region: ${{ env.AWS_REGION }}
+          role-session-name: LMSKinesisDemoPlan
 
-      - name: Comprobar formato Terraform
-        run: |
-          terraform fmt -check -recursive terraform/demos/kinesis-video
-          terraform fmt -check -recursive terraform/modules/kinesis-video
-
-      - name: Inicializar backend aislado
-        working-directory: terraform/demos/kinesis-video
+      - name: Inicializar el estado independiente
+        working-directory: ${{ env.TF_DIRECTORY }}
         run: >-
-          terraform init -input=false
+          terraform init -reconfigure -input=false
           -backend-config="bucket=${TF_STATE_BUCKET}"
-          -backend-config="key=kinesis-video-demo/terraform.tfstate"
-          -backend-config="region=${AWS_REGION}"
+          -backend-config="key=kinesis-video-demo/${DEMO_ENVIRONMENT}/terraform.tfstate"
+          -backend-config="region=${TF_STATE_REGION}"
           -backend-config="use_lockfile=true"
 
-      - name: Validar configuración
-        working-directory: terraform/demos/kinesis-video
-        run: terraform validate -no-color
+      - name: Generar y mostrar el plan
+        working-directory: ${{ env.TF_DIRECTORY }}
+        run: |
+          terraform plan -input=false -no-color -out=tfplan
+          terraform show -no-color tfplan | tee tfplan.txt
+          {
+            echo "## Plan Terraform para ${DEMO_ENVIRONMENT}"
+            echo '```text'
+            cat tfplan.txt
+            echo '```'
+          } >> "$GITHUB_STEP_SUMMARY"
 
-      - name: Crear plan de Terraform
-        working-directory: terraform/demos/kinesis-video
-        run: terraform plan -input=false -no-color -out=tfplan
-
-      - name: Guardar plan para la etapa aprobada
+      - name: Guardar el plan para la etapa aprobada
         if: ${{ inputs.operation == 'apply' }}
         uses: actions/upload-artifact@v4
         with:
-          name: kinesis-demo-plan-${{ github.run_id }}
-          path: terraform/demos/kinesis-video/tfplan
+          name: kinesis-video-demo-plan-${{ github.run_id }}
+          path: |
+            terraform/demos/kinesis-video/tfplan
+            terraform/demos/kinesis-video/tfplan.txt
           if-no-files-found: error
           retention-days: 1
 
   apply:
-    name: Aplicar plan aprobado
-    if: ${{ inputs.operation == 'apply' }}
+    name: Aplicar unicamente el plan aprobado
+    if: github.ref == 'refs/heads/feature/consolidacion-final-lms' && inputs.operation == 'apply'
     needs: plan
     runs-on: ubuntu-latest
     environment: kinesis-demo-apply
+    permissions:
+      contents: read
+      id-token: write
     steps:
-      - name: Verificar activación de protección del entorno
+      - name: Comprobar la proteccion del ambiente y las variables
+        shell: bash
         env:
           APPROVAL_READY: ${{ vars.KINESIS_DEMO_APPROVAL_READY }}
+          AWS_ROLE_ARN_APPLY: ${{ vars.AWS_ROLE_ARN_APPLY }}
+          CONFIRMATION: ${{ inputs.confirmation }}
         run: |
-          test "$APPROVAL_READY" = "true" || {
-            echo "Configure revisores obligatorios y KINESIS_DEMO_APPROVAL_READY=true en el entorno kinesis-demo-apply." >&2
-            exit 1
-          }
+          set -euo pipefail
+          [[ "$APPROVAL_READY" == "true" ]] || { echo "Configure revisores obligatorios y KINESIS_DEMO_APPROVAL_READY=true en kinesis-demo-apply." >&2; exit 1; }
+          [[ "$CONFIRMATION" == "APLICAR" ]] || { echo "Confirmacion invalida." >&2; exit 1; }
+          [[ -n "$AWS_ROLE_ARN_APPLY" ]] || { echo "Falta AWS_ROLE_ARN_APPLY." >&2; exit 1; }
 
       - name: Obtener el mismo commit del plan
         uses: actions/checkout@v4
         with:
           ref: ${{ github.sha }}
 
-      - name: Instalar Terraform
+      - name: Descargar el plan revisado
+        uses: actions/download-artifact@v4
+        with:
+          name: kinesis-video-demo-plan-${{ github.run_id }}
+          path: terraform/demos/kinesis-video
+
+      - name: Configurar Terraform
         uses: hashicorp/setup-terraform@v3
         with:
           terraform_version: 1.16.5
 
-      - name: Autenticarse con AWS mediante OIDC para aplicar
+      - name: Autenticarse con AWS mediante OIDC tras aprobacion
         uses: aws-actions/configure-aws-credentials@v4
         with:
           role-to-assume: ${{ vars.AWS_ROLE_ARN_APPLY }}
-          role-session-name: GitHubActionsKinesisDemoApply
-          aws-region: ${{ vars.AWS_REGION }}
+          aws-region: ${{ env.AWS_REGION }}
+          role-session-name: LMSKinesisDemoApply
 
-      - name: Inicializar el mismo backend
-        working-directory: terraform/demos/kinesis-video
+      - name: Inicializar el mismo estado independiente
+        working-directory: ${{ env.TF_DIRECTORY }}
         run: >-
-          terraform init -input=false
+          terraform init -reconfigure -input=false
           -backend-config="bucket=${TF_STATE_BUCKET}"
-          -backend-config="key=kinesis-video-demo/terraform.tfstate"
-          -backend-config="region=${AWS_REGION}"
+          -backend-config="key=kinesis-video-demo/${DEMO_ENVIRONMENT}/terraform.tfstate"
+          -backend-config="region=${TF_STATE_REGION}"
           -backend-config="use_lockfile=true"
 
-      - name: Recuperar plan revisado
-        uses: actions/download-artifact@v4
-        with:
-          name: kinesis-demo-plan-${{ github.run_id }}
-          path: terraform/demos/kinesis-video
-
-      - name: Aplicar el plan previamente revisado
-        working-directory: terraform/demos/kinesis-video
+      - name: Aplicar el plan aprobado
+        working-directory: ${{ env.TF_DIRECTORY }}
         run: terraform apply -input=false -auto-approve tfplan

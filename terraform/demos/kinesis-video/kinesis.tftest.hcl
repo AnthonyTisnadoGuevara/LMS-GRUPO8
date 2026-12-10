@@ -5,6 +5,11 @@ mock_provider "aws" {
       name = "stream-demo"
     }
   }
+  mock_resource "aws_iam_policy" {
+    defaults = {
+      arn = "arn:aws:iam::123456789012:policy/LMSKinesisDemo"
+    }
+  }
 }
 
 run "crea_un_solo_stream_y_expone_identidad" {
@@ -19,6 +24,11 @@ run "crea_un_solo_stream_y_expone_identidad" {
   assert {
     condition     = output.nombre_stream == "stream-demo"
     error_message = "El output debe mostrar el nombre configurado para el stream de demostración."
+  }
+
+  assert {
+    condition     = output.arn_politica_productor != "" && output.arn_politica_lector != ""
+    error_message = "El demo debe exponer politicas separadas de productor y lector."
   }
 
   assert {
