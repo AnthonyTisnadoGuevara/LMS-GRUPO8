@@ -64,11 +64,11 @@ output "id_tabla_rutas_privadas_datos" {
 }
 
 output "nat_gateway_habilitado" {
-  description = "Indica si se solicitó habilitar el NAT Gateway."
+  description = "Indica si el entorno crea un NAT Gateway para las subredes de aplicaciones."
   value       = var.nat_gateway_habilitado
 }
 
 output "id_nat_gateway" {
-  description = "Identificador del NAT Gateway o null cuando está desactivado."
+  description = "Identificador del NAT Gateway; null cuando el recurso no se crea."
   value       = var.nat_gateway_habilitado ? aws_nat_gateway.principal[0].id : null
 }

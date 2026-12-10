@@ -21,13 +21,13 @@ variable "entorno" {
 }
 
 variable "aws_region" {
-  description = "Región de AWS del entorno; us-east-1 es un valor de ejemplo, no una decisión definitiva."
+  description = "Región de AWS en la que se crean los recursos del entorno."
   type        = string
   default     = "us-east-1"
 
   validation {
     condition     = can(regex("^[a-z]{2}(-[a-z]+)+-[0-9]+$", var.aws_region))
-    error_message = "La región de AWS debe usar un formato como us-east-1."
+    error_message = "Indique una región de AWS con un identificador válido."
   }
 }
 
@@ -120,7 +120,7 @@ variable "cidr_subredes_privadas_datos" {
 }
 
 variable "nat_gateway_habilitado" {
-  description = "Indica si se habilitaría un NAT Gateway para la salida de las subredes privadas."
+  description = "Controla la creación del NAT Gateway para la salida de las subredes privadas de aplicaciones."
   type        = bool
   default     = false
 }

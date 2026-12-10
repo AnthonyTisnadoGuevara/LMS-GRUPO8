@@ -1,4 +1,4 @@
-# Valores de ejemplo para el entorno de desarrollo; revise región y CIDR antes de usarlos.
+# Parámetros vigentes del entorno dev; verifique región y CIDR contra la asignación de red aprobada.
 nombre_proyecto = "lmsiac"
 entorno         = "dev"
 aws_region      = "us-east-1"
@@ -28,5 +28,4 @@ cidr_subredes_privadas_datos = [
 nat_gateway_habilitado = false
 
 # Antes de planificar, agregue aquí el CIDR IPv4 autorizado por la institución o el laboratorio.
-# No use un rango de ejemplo como si fuera una dirección autorizada real.
-# cidr_entrada_https = ["<CIDR_IPV4_AUTORIZADO>"]
+# Incorpore cidr_entrada_https con el CIDR IPv4 autorizado por la institución o el laboratorio.

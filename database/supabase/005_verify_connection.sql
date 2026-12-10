@@ -1,5 +1,5 @@
 ﻿-- Read-only smoke checks after Flyway has run against the intended Supabase project.
--- Run from the Supabase SQL Editor as an administrator; do not use this as a migration.
+-- Ejecute desde el SQL Editor de Supabase con una cuenta administradora; no es una migración.
 SELECT installed_rank, version, description, success
 FROM public.flyway_schema_history
 ORDER BY installed_rank;

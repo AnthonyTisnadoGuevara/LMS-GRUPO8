@@ -1,4 +1,4 @@
--- Run only when lms_app was created after Flyway V4 had already completed.
+-- Ejecute solo si lms_app se creó después de completar Flyway V4.
 DO $$
 DECLARE table_name text;
 BEGIN

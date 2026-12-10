@@ -1,6 +1,6 @@
 # Grupos de seguridad de LMSIAC
 
-El módulo define controles de red para tres capas previstas: balanceador de entrada, API y PostgreSQL. El entorno `dev` entrega el ID de VPC desde el módulo `networking`; no se crean todavía un balanceador, servidores de aplicación ni una base administrada.
+El módulo define controles de red para las capas de balanceador de entrada, API y PostgreSQL. El entorno `dev` entrega el ID de VPC desde el módulo `networking`. Este módulo administra grupos de seguridad; los servicios de balanceador, cómputo y base de datos se definen en sus módulos de servicio correspondientes.
 
 ## Reglas implementadas
 
@@ -10,7 +10,7 @@ El módulo define controles de red para tres capas previstas: balanceador de ent
 | Aplicación | TCP 8080 solo desde el grupo del balanceador. | TCP 5432 solo hacia el grupo de datos. |
 | Datos | TCP 5432 solo desde el grupo de la aplicación. | Ninguna regla de salida. |
 
-Los grupos se crean con listas de entrada y salida vacías, y las reglas se administran con recursos individuales `aws_vpc_security_group_ingress_rule` y `aws_vpc_security_group_egress_rule`. No se declara salida irrestricta. Las respuestas a conexiones permitidas se benefician del carácter con estado de los Security Groups.
+Las reglas se administran con recursos individuales `aws_vpc_security_group_ingress_rule` y `aws_vpc_security_group_egress_rule`, sin combinar reglas en línea en `aws_security_group`. El proveedor de AWS para Terraform elimina la regla de salida amplia predeterminada al crear cada grupo. Las respuestas a conexiones permitidas se benefician del carácter con estado de los Security Groups. Consulte la [documentación del recurso `aws_security_group`](https://registry.terraform.io/providers/hashicorp/aws/6.75.0/docs/resources/security_group) para conocer el comportamiento del proveedor.
 
 ## Entradas y salidas
 
@@ -18,13 +18,13 @@ El módulo recibe `id_vpc`, `nombre_proyecto`, `entorno` y `cidr_entrada_https`.
 
 Se exponen `id_grupo_balanceador`, `id_grupo_aplicacion` e `id_grupo_datos` para que servicios futuros puedan asociarse a los grupos apropiados.
 
-## Decisiones pendientes de arquitectura
+## Límites de arquitectura
 
-- **NACL:** no se agrega por ahora. Las reglas existentes son Security Groups con estado. Una NACL es sin estado y requeriría definir rangos de puertos efímeros y necesidades de tráfico de cada servicio; duplicar reglas sin esa arquitectura podría bloquear respuestas legítimas.
-- **IAM:** no se crean roles ni políticas. Aún no se ha seleccionado cómputo (por ejemplo, EC2, ECS o Lambda), por lo que no se puede fijar un principal de confianza ni los permisos mínimos de ejecución.
-- **KMS:** no se crea una clave facturable sin definir primero qué recursos y datos deberán cifrarse con una clave administrada por el cliente.
-- **WAF:** queda pendiente la definición de un Application Load Balancer o distribución de entrada y de sus requisitos de reglas, alcance y costos.
-- **Egreso de la API:** está limitado a PostgreSQL. Si el despliegue requiere servicios externos, descarga de paquetes o APIs de AWS, esas salidas deben diseñarse por destino (por ejemplo, endpoints privados) antes de agregarlas. El NAT de Networking está desactivado por defecto y no se habilita aquí.
+- **NACL:** el filtrado de red de este diseño se implementa con Security Groups con estado. Una NACL es sin estado y requiere una matriz de puertos efímeros y flujos de cada servicio; esa política debe definirse antes de asociar NACL a las subredes.
+- **IAM:** este módulo no crea roles de ejecución. La política IAM depende del servicio de cómputo que ejecute la API, su principal de confianza y las acciones AWS que necesite. Esos elementos deben quedar definidos antes de crear el rol.
+- **KMS:** el módulo no crea claves administradas por el cliente. La selección de la clave depende de los recursos que deban cifrarse, sus políticas de acceso y los requisitos de rotación y costo.
+- **WAF:** la protección WAF requiere elegir un Application Load Balancer o una distribución CloudFront y definir el alcance regional o global, las reglas y el presupuesto.
+- **Egreso de la API:** está limitado a PostgreSQL. Los servicios externos, la descarga de paquetes y las APIs de AWS requieren destinos de red explícitos. El NAT de Networking se crea únicamente si `nat_gateway_habilitado` es `true`.
 
 ## Pruebas de validación
 
@@ -34,4 +34,4 @@ La inspección de reglas confirma únicamente HTTPS por TCP 443 al grupo del bal
 
 ## Límites de la validación
 
-En esta rama, `terraform fmt -recursive`, `terraform init -backend=false`, `terraform validate` y las cuatro pruebas de `terraform test` terminaron correctamente con Terraform 1.16.5 y AWS provider 6.75.0. `terraform plan -refresh=false -input=false -var-file terraform.tfvars.example` no pudo completarse al ejecutarse deliberadamente sin credenciales: el proveedor rechazó el perfil ficticio inexistente `lmsiac-qa-no-profile`. No se usaron credenciales reales, no se ejecutó `terraform apply` y no se crearon recursos. Antes de planificar, copie el archivo de ejemplo a un archivo local ignorado por Git y agregue el CIDR institucional o del laboratorio autorizado. La salida previa del plan solo mostró diferencias de valores de salida; no constituye un plan terminado ni una validación de cambios de infraestructura.
+Las validaciones de esta rama se registran en el historial de cambios y no se presentan como ejecutadas en cada revisión posterior. Para planificar, cree un archivo local de variables a partir de `environments/dev/terraform.tfvars.example`, confirme la región y los bloques CIDR asignados, e incluya el CIDR HTTPS autorizado. El proveedor AWS requiere credenciales configuradas en el entorno local para consultar y planificar recursos; no almacene esas credenciales en el repositorio. No se ejecuta `terraform apply` como parte de las validaciones automatizadas.

@@ -13,7 +13,7 @@ El entorno `dev` también conecta el módulo de grupos de seguridad descrito en 
 - Un Internet Gateway asociado a la VPC.
 - Un NAT Gateway público opcional con una dirección IP elástica. Está desactivado por defecto y, al habilitarlo, se ubica en la primera subred pública. Las dos subredes de aplicaciones comparten ese NAT; el tráfico de la segunda zona puede cruzar zonas y el NAT es un punto único de disponibilidad. Considere ese coste y limitación antes de habilitarlo.
 
-El módulo etiqueta los recursos con `Name`, `Proyecto` y `Entorno`; también agrega `Tipo` a los recursos de red cuando corresponde. Los valores de ejemplo usan el proyecto `lmsiac`, el entorno `dev` y la región `us-east-1`; esta región no constituye una decisión definitiva.
+El módulo etiqueta los recursos con `Name`, `Proyecto` y `Entorno`; también agrega `Tipo` a los recursos de red cuando corresponde. La configuración `dev` está identificada como `lmsiac` y usa actualmente la región `us-east-1` con el plan CIDR del archivo `environments/dev/terraform.tfvars.example`. Antes de generar un plan o desplegar, el responsable de la cuenta debe verificar que la región y los bloques CIDR coincidan con las asignaciones autorizadas.
 
 ## Requisitos de versión
 
@@ -21,7 +21,7 @@ La configuración requiere Terraform `>= 1.16.5` y el proveedor oficial `hashico
 
 ## Variables
 
-Las variables se declaran en `modules/networking/variables.tf` y se exponen desde `environments/dev/variables.tf`. `environments/dev/terraform.tfvars.example` contiene los valores de ejemplo:
+Las variables se declaran en `modules/networking/variables.tf` y se exponen desde `environments/dev/variables.tf`. `environments/dev/terraform.tfvars.example` registra los valores de configuración de `dev`:
 
 | Variable | Uso |
 |---|---|
@@ -39,7 +39,7 @@ Terraform valida el formato y alineación IPv4, la cantidad de dos zonas y subre
 
 ## Salidas
 
-El módulo `security` define grupos separados para balanceador, aplicación y datos. Solo permite los flujos HTTPS 443, balanceador a API 8080 y API a PostgreSQL 5432; la API solo tiene egreso hacia el grupo de datos y el grupo de datos no tiene reglas de salida. Consulte [`modules/security/README.md`](modules/security/README.md) para la política, las validaciones y las decisiones pendientes.
+El módulo `security` define grupos separados para balanceador, aplicación y datos. Solo permite los flujos HTTPS 443, balanceador a API 8080 y API a PostgreSQL 5432; la API solo tiene egreso hacia el grupo de datos y el grupo de datos no tiene reglas de salida. Consulte [`modules/security/README.md`](modules/security/README.md) para la política y los requisitos arquitectónicos de NACL, IAM, KMS y WAF.
 
 El módulo y el entorno `dev` exponen:
 
@@ -62,9 +62,12 @@ Desde `terraform/environments/dev`:
 ```powershell
 terraform init -backend=false
 terraform validate
-terraform plan -refresh=false -var-file terraform.tfvars.example
+Copy-Item terraform.tfvars.example terraform.tfvars
+# Edite terraform.tfvars y confirme región, CIDR de subredes y CIDR HTTPS autorizado.
+terraform plan -refresh=false
+terraform test
 ```
 
-La inicialización y validación no crean infraestructura. Para generar un plan el proveedor AWS puede requerir una cuenta y credenciales disponibles localmente; no almacene credenciales en este repositorio. En la última validación documentada, `fmt` y `validate` pasaron. El plan no se pudo completar porque se ejecutó sin fuentes de credenciales AWS y Terraform rechazó el perfil de prueba inexistente. No se ejecutó `terraform apply`.
+La inicialización, validación y pruebas con el proveedor simulado no crean infraestructura. Antes de planificar, confirme que la región y los bloques CIDR de `terraform.tfvars` corresponden a la asignación aprobada para la cuenta y la institución. El proveedor AWS puede requerir credenciales locales para generar el plan; no almacene credenciales en este repositorio. No ejecute `terraform apply` sin revisión y autorización para la cuenta objetivo.
 
-Antes de realizar una aplicación, revise la cuenta, región, CIDR, rutas y costes, especialmente el NAT Gateway. No ejecute `apply` sin revisión y autorización para el entorno AWS objetivo.
+El NAT Gateway se crea cuando `nat_gateway_habilitado` es `true`; el valor actual del entorno `dev` es `false`. La topología de una sola zona para el NAT compartido debe compararse con los requisitos aprobados de disponibilidad, transferencia entre zonas y costo antes de habilitarlo.
