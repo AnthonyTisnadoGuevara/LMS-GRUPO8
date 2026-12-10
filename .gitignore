@@ -48,3 +48,6 @@ Thumbs.db
 # ==============================
 **/.env.localtest
 .github/modernize/
+
+# Caché local de Terraform
+**/.terraform/
