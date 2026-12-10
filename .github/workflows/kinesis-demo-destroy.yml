@@ -1,0 +1,129 @@
+name: Demostración Kinesis - Eliminar
+
+on:
+  workflow_dispatch:
+    inputs:
+      confirmation:
+        description: "Escriba CONFIRMAR para solicitar la eliminación real"
+        type: string
+        required: true
+        default: ""
+
+permissions:
+  contents: read
+  id-token: write
+
+concurrency:
+  group: kinesis-video-demo-state
+  cancel-in-progress: false
+
+env:
+  AWS_REGION: ${{ vars.AWS_REGION }}
+  TF_STATE_BUCKET: ${{ vars.TF_STATE_BUCKET }}
+  TF_VAR_aws_region: ${{ vars.AWS_REGION }}
+  TF_VAR_nombre_flujo: ${{ vars.KINESIS_STREAM_NAME }}
+  TF_VAR_retencion_horas: ${{ vars.KINESIS_RETENTION_HOURS }}
+
+jobs:
+  plan-destruccion:
+    name: Mostrar plan de destrucción
+    runs-on: ubuntu-latest
+    steps:
+      - name: Obtener el código de la rama seleccionada
+        uses: actions/checkout@v4
+
+      - name: Instalar Terraform
+        uses: hashicorp/setup-terraform@v3
+        with:
+          terraform_version: 1.16.5
+
+      - name: Verificar variables requeridas
+        shell: bash
+        env:
+          AWS_ROLE_ARN_PLAN: ${{ vars.AWS_ROLE_ARN_PLAN }}
+          KINESIS_STREAM_NAME: ${{ vars.KINESIS_STREAM_NAME }}
+          KINESIS_RETENTION_HOURS: ${{ vars.KINESIS_RETENTION_HOURS }}
+        run: |
+          set -euo pipefail
+          for name in AWS_REGION TF_STATE_BUCKET AWS_ROLE_ARN_PLAN KINESIS_STREAM_NAME KINESIS_RETENTION_HOURS; do
+            if [[ -z "${!name:-}" ]]; then
+              echo "Falta configurar la variable de repositorio ${name}." >&2
+              exit 1
+            fi
+          done
+
+      - name: Autenticarse con AWS mediante OIDC para consultar estado
+        uses: aws-actions/configure-aws-credentials@v4
+        with:
+          role-to-assume: ${{ vars.AWS_ROLE_ARN_PLAN }}
+          role-session-name: GitHubActionsKinesisDemoDestroyPlan
+          aws-region: ${{ vars.AWS_REGION }}
+
+      - name: Inicializar backend aislado
+        working-directory: terraform/demos/kinesis-video
+        run: >-
+          terraform init -input=false
+          -backend-config="bucket=${TF_STATE_BUCKET}"
+          -backend-config="key=kinesis-video-demo/terraform.tfstate"
+          -backend-config="region=${AWS_REGION}"
+          -backend-config="use_lockfile=true"
+
+      - name: Mostrar plan de destrucción sin eliminar recursos
+        working-directory: terraform/demos/kinesis-video
+        run: terraform plan -destroy -input=false -no-color
+
+  destroy:
+    name: Eliminar recursos aprobados
+    if: ${{ inputs.confirmation == 'CONFIRMAR' }}
+    needs: plan-destruccion
+    runs-on: ubuntu-latest
+    environment: kinesis-demo-destroy
+    steps:
+      - name: Verificar activación de protección del entorno
+        env:
+          APPROVAL_READY: ${{ vars.KINESIS_DEMO_APPROVAL_READY }}
+        run: |
+          test "$APPROVAL_READY" = "true" || {
+            echo "Configure revisores obligatorios y KINESIS_DEMO_APPROVAL_READY=true en el entorno kinesis-demo-destroy." >&2
+            exit 1
+          }
+
+      - name: Obtener el mismo commit del plan
+        uses: actions/checkout@v4
+        with:
+          ref: ${{ github.sha }}
+
+      - name: Instalar Terraform
+        uses: hashicorp/setup-terraform@v3
+        with:
+          terraform_version: 1.16.5
+
+      - name: Verificar confirmación y rol de eliminación
+        shell: bash
+        env:
+          CONFIRMATION: ${{ inputs.confirmation }}
+          AWS_ROLE_ARN_APPLY: ${{ vars.AWS_ROLE_ARN_APPLY }}
+        run: |
+          set -euo pipefail
+          [[ "$CONFIRMATION" == "CONFIRMAR" ]] || { echo "Confirmación inválida." >&2; exit 1; }
+          [[ -n "$AWS_ROLE_ARN_APPLY" ]] || { echo "Falta la variable AWS_ROLE_ARN_APPLY." >&2; exit 1; }
+
+      - name: Autenticarse con AWS mediante OIDC para destruir
+        uses: aws-actions/configure-aws-credentials@v4
+        with:
+          role-to-assume: ${{ vars.AWS_ROLE_ARN_APPLY }}
+          role-session-name: GitHubActionsKinesisDemoDestroy
+          aws-region: ${{ vars.AWS_REGION }}
+
+      - name: Inicializar el mismo backend
+        working-directory: terraform/demos/kinesis-video
+        run: >-
+          terraform init -input=false
+          -backend-config="bucket=${TF_STATE_BUCKET}"
+          -backend-config="key=kinesis-video-demo/terraform.tfstate"
+          -backend-config="region=${AWS_REGION}"
+          -backend-config="use_lockfile=true"
+
+      - name: Volver a evaluar y ejecutar la destrucción aprobada
+        working-directory: terraform/demos/kinesis-video
+        run: terraform destroy -input=false -auto-approve
