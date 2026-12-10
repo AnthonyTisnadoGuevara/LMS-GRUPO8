@@ -1,0 +1,130 @@
+name: Entrega continua · imagen y Amazon ECS
+
+on:
+  push:
+    branches:
+      - "feature/**"
+  pull_request:
+    branches:
+      - develop
+  workflow_dispatch:
+    inputs:
+      environment:
+        description: Ambiente protegido de destino
+        required: true
+        type: choice
+        options:
+          - staging
+          - production
+
+permissions:
+  contents: read
+
+jobs:
+  validar-imagen:
+    name: Construir imagen Docker sin publicarla
+    runs-on: ubuntu-latest
+    steps:
+      - name: Obtener código
+        uses: actions/checkout@v7
+
+      - name: Configurar Docker Buildx
+        uses: docker/setup-buildx-action@v4
+
+      - name: Validar construcción del backend
+        uses: docker/build-push-action@v7
+        with:
+          context: .
+          file: ./Dockerfile
+          push: false
+
+  desplegar-ecs:
+    name: Publicar en ECR y desplegar en ECS Fargate
+    if: >-
+      github.event_name == 'workflow_dispatch' &&
+      github.ref == 'refs/heads/develop' &&
+      vars.CD_DEPLOYMENT_ENABLED == 'true'
+    needs: validar-imagen
+    runs-on: ubuntu-latest
+    environment:
+      name: ${{ inputs.environment }}
+    concurrency:
+      group: despliegue-ecs-${{ inputs.environment }}
+      cancel-in-progress: false
+    permissions:
+      contents: read
+      id-token: write
+    env:
+      AWS_REGION: ${{ vars.AWS_REGION }}
+      AWS_ROLE_TO_ASSUME: ${{ vars.AWS_ROLE_TO_ASSUME }}
+      ECR_REPOSITORY: ${{ vars.ECR_REPOSITORY }}
+      ECS_CLUSTER: ${{ vars.ECS_CLUSTER }}
+      ECS_SERVICE: ${{ vars.ECS_SERVICE }}
+      ECS_TASK_DEFINITION_PATH: ${{ vars.ECS_TASK_DEFINITION_PATH }}
+      ECS_CONTAINER_NAME: ${{ vars.ECS_CONTAINER_NAME }}
+    steps:
+      - name: Obtener código
+        uses: actions/checkout@v7
+
+      - name: Comprobar configuración antes de solicitar identidad AWS
+        shell: bash
+        run: |
+          faltantes=()
+          for nombre in AWS_REGION AWS_ROLE_TO_ASSUME ECR_REPOSITORY ECS_CLUSTER ECS_SERVICE ECS_TASK_DEFINITION_PATH ECS_CONTAINER_NAME; do
+            if [[ -z "${!nombre}" ]]; then
+              echo "::error::Falta configurar la variable de entorno GitHub $nombre."
+              faltantes+=("$nombre")
+            fi
+          done
+
+          if (( ${#faltantes[@]} > 0 )); then
+            echo 'El despliegue queda detenido hasta completar la configuración del administrador.' >> "$GITHUB_STEP_SUMMARY"
+            exit 1
+          fi
+
+          if [[ ! -f "$ECS_TASK_DEFINITION_PATH" ]]; then
+            echo '::error::No se encontró el archivo ECS_TASK_DEFINITION_PATH dentro del repositorio.'
+            exit 1
+          fi
+
+          python3 -m json.tool "$ECS_TASK_DEFINITION_PATH" > /dev/null
+
+      - name: Configurar credenciales temporales mediante OIDC
+        uses: aws-actions/configure-aws-credentials@v6
+        with:
+          role-to-assume: ${{ env.AWS_ROLE_TO_ASSUME }}
+          aws-region: ${{ env.AWS_REGION }}
+          role-session-name: LMSIACGitHubActions
+
+      - name: Iniciar sesión en Amazon ECR
+        id: ecr
+        uses: aws-actions/amazon-ecr-login@v2
+
+      - name: Configurar Docker Buildx
+        uses: docker/setup-buildx-action@v4
+
+      - name: Construir y publicar imagen inmutable en ECR
+        id: imagen
+        uses: docker/build-push-action@v7
+        with:
+          context: .
+          file: ./Dockerfile
+          push: true
+          tags: ${{ steps.ecr.outputs.registry }}/${{ env.ECR_REPOSITORY }}:${{ github.sha }}
+
+      - name: Actualizar imagen en la definición de tarea ECS
+        id: tarea
+        uses: aws-actions/amazon-ecs-render-task-definition@v1
+        with:
+          task-definition: ${{ env.ECS_TASK_DEFINITION_PATH }}
+          container-name: ${{ env.ECS_CONTAINER_NAME }}
+          image: ${{ steps.ecr.outputs.registry }}/${{ env.ECR_REPOSITORY }}:${{ github.sha }}
+
+      - name: Desplegar en el servicio ECS Fargate
+        uses: aws-actions/amazon-ecs-deploy-task-definition@v2
+        with:
+          task-definition: ${{ steps.tarea.outputs.task-definition }}
+          service: ${{ env.ECS_SERVICE }}
+          cluster: ${{ env.ECS_CLUSTER }}
+          wait-for-service-stability: true
+          wait-max-delay-seconds: 15

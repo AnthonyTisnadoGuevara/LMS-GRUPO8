@@ -1,0 +1,47 @@
+name: Validar Terraform AWS LMS
+
+on:
+  push:
+    branches:
+      - feature/github-actions-cd
+    paths:
+      - "infra/terraform/**"
+      - ".github/workflows/terraform-validate.yml"
+  pull_request:
+    branches:
+      - develop
+    paths:
+      - "infra/terraform/**"
+      - ".github/workflows/terraform-validate.yml"
+  workflow_dispatch:
+
+permissions:
+  contents: read
+
+jobs:
+  validar:
+    name: Formato, validación y pruebas sin backend
+    runs-on: ubuntu-latest
+    defaults:
+      run:
+        working-directory: infra/terraform/kinesis-demo
+    steps:
+      - name: Obtener código
+        uses: actions/checkout@v7
+
+      - name: Configurar Terraform
+        uses: hashicorp/setup-terraform@v3
+        with:
+          terraform_version: 1.10.5
+
+      - name: Comprobar formato
+        run: terraform fmt -check -recursive
+
+      - name: Inicializar sin backend remoto
+        run: terraform init -backend=false -input=false
+
+      - name: Validar configuración
+        run: terraform validate -no-color
+
+      - name: Ejecutar pruebas de contrato con proveedor simulado
+        run: terraform test -no-color

@@ -1,0 +1,170 @@
+name: Terraform · eliminar demo Kinesis Video
+
+on:
+  workflow_dispatch:
+    inputs:
+      environment:
+        description: Ambiente temporal que se eliminará
+        required: true
+        type: choice
+        options:
+          - demo
+      confirmation:
+        description: Escribe exactamente ELIMINAR demo para confirmar el destino
+        required: true
+        type: string
+
+permissions:
+  contents: read
+
+concurrency:
+  group: terraform-kinesis-${{ inputs.environment }}
+  cancel-in-progress: false
+
+env:
+  TF_IN_AUTOMATION: "true"
+  TF_INPUT: "false"
+  TF_DIRECTORY: infra/terraform/kinesis-demo
+  DEMO_ENVIRONMENT: ${{ inputs.environment }}
+  AWS_REGION: ${{ vars.AWS_REGION }}
+  KINESIS_PLAN_ROLE_TO_ASSUME: ${{ vars.KINESIS_PLAN_ROLE_TO_ASSUME }}
+  KINESIS_AWS_ROLE_TO_ASSUME: ${{ vars.KINESIS_AWS_ROLE_TO_ASSUME }}
+  AWS_ACCOUNT_ID: ${{ vars.AWS_ACCOUNT_ID }}
+  TF_STATE_BUCKET: ${{ vars.TF_STATE_BUCKET }}
+  TF_STATE_REGION: ${{ vars.TF_STATE_REGION }}
+
+jobs:
+  plan-destroy:
+    name: Confirmar destino y mostrar recursos que se eliminarán
+    if: github.ref == 'refs/heads/feature/github-actions-cd'
+    runs-on: ubuntu-latest
+    permissions:
+      contents: read
+      id-token: write
+    steps:
+      - name: Obtener código
+        uses: actions/checkout@v7
+
+      - name: Validar confirmación y configuración
+        shell: bash
+        env:
+          CONFIRMATION: ${{ inputs.confirmation }}
+          DESTROY_GATE: ${{ vars.KINESIS_DESTROY_GATE_ENABLED }}
+        run: |
+          [[ "$CONFIRMATION" == "ELIMINAR demo" ]] || { echo '::error::Escribe exactamente ELIMINAR demo.'; exit 1; }
+          for nombre in AWS_REGION KINESIS_PLAN_ROLE_TO_ASSUME AWS_ACCOUNT_ID TF_STATE_BUCKET TF_STATE_REGION; do
+            if [[ -z "${!nombre}" ]]; then
+              echo "::error::Falta configurar la variable de repositorio $nombre."
+              exit 1
+            fi
+          done
+          [[ "$DESTROY_GATE" == "true" ]] || { echo '::error::Configure y proteja el ambiente kinesis-demo; después habilite KINESIS_DESTROY_GATE_ENABLED=true.'; exit 1; }
+
+      - name: Configurar credenciales AWS temporales mediante OIDC
+        uses: aws-actions/configure-aws-credentials@v6
+        with:
+          role-to-assume: ${{ env.KINESIS_PLAN_ROLE_TO_ASSUME }}
+          aws-region: ${{ env.AWS_REGION }}
+          role-session-name: LMSKinesisDemoDestroyPlan
+
+      - name: Configurar Terraform
+        uses: hashicorp/setup-terraform@v3
+        with:
+          terraform_version: 1.10.5
+
+      - name: Inicializar estado remoto aislado del ambiente
+        working-directory: ${{ env.TF_DIRECTORY }}
+        shell: bash
+        run: >-
+          terraform init -reconfigure -input=false
+          -backend-config="bucket=${TF_STATE_BUCKET}"
+          -backend-config="key=kinesis-demo/${DEMO_ENVIRONMENT}/terraform.tfstate"
+          -backend-config="region=${TF_STATE_REGION}"
+          -backend-config="use_lockfile=true"
+
+      - name: Generar y mostrar el plan de destrucción
+        working-directory: ${{ env.TF_DIRECTORY }}
+        shell: bash
+        run: |
+          terraform plan -destroy -input=false -no-color -out=destroy.tfplan \
+            -var="aws_region=${AWS_REGION}" \
+            -var="aws_account_id=${AWS_ACCOUNT_ID}" \
+            -var="environment=${DEMO_ENVIRONMENT}"
+          terraform show -no-color destroy.tfplan | tee destroy-plan.txt
+          {
+            echo "## Plan de eliminación para ambiente ${DEMO_ENVIRONMENT}"
+            echo '```text'
+            cat destroy-plan.txt
+            echo '```'
+          } >> "$GITHUB_STEP_SUMMARY"
+
+      - name: Guardar el plan de destrucción para revisión
+        uses: actions/upload-artifact@v4
+        with:
+          name: kinesis-demo-destroy-plan-${{ inputs.environment }}
+          path: |
+            infra/terraform/kinesis-demo/destroy.tfplan
+            infra/terraform/kinesis-demo/destroy-plan.txt
+          if-no-files-found: error
+          retention-days: 1
+
+  destruir:
+    name: Destruir únicamente los recursos del plan aprobado
+    needs: plan-destroy
+    if: github.ref == 'refs/heads/feature/github-actions-cd'
+    runs-on: ubuntu-latest
+    environment:
+      name: kinesis-demo
+    permissions:
+      contents: read
+      id-token: write
+    steps:
+      - name: Obtener código
+        uses: actions/checkout@v7
+
+      - name: Revalidar confirmación y compuerta
+        shell: bash
+        env:
+          CONFIRMATION: ${{ inputs.confirmation }}
+          DESTROY_GATE: ${{ vars.KINESIS_DESTROY_GATE_ENABLED }}
+        run: |
+          [[ "$CONFIRMATION" == "ELIMINAR demo" ]] || { echo '::error::La confirmación del ambiente no coincide.'; exit 1; }
+          [[ "$DESTROY_GATE" == "true" ]] || { echo '::error::La compuerta de eliminación no está habilitada.'; exit 1; }
+          for nombre in AWS_REGION KINESIS_AWS_ROLE_TO_ASSUME AWS_ACCOUNT_ID TF_STATE_BUCKET TF_STATE_REGION; do
+            if [[ -z "${!nombre}" ]]; then
+              echo "::error::Falta configurar la variable de repositorio $nombre."
+              exit 1
+            fi
+          done
+
+      - name: Descargar el plan de eliminación revisado
+        uses: actions/download-artifact@v4
+        with:
+          name: kinesis-demo-destroy-plan-${{ inputs.environment }}
+          path: infra/terraform/kinesis-demo
+
+      - name: Configurar credenciales AWS temporales mediante OIDC
+        uses: aws-actions/configure-aws-credentials@v6
+        with:
+          role-to-assume: ${{ env.KINESIS_AWS_ROLE_TO_ASSUME }}
+          aws-region: ${{ env.AWS_REGION }}
+          role-session-name: LMSKinesisDemoDestroy
+
+      - name: Configurar Terraform
+        uses: hashicorp/setup-terraform@v3
+        with:
+          terraform_version: 1.10.5
+
+      - name: Inicializar el mismo estado remoto
+        working-directory: ${{ env.TF_DIRECTORY }}
+        shell: bash
+        run: >-
+          terraform init -reconfigure -input=false
+          -backend-config="bucket=${TF_STATE_BUCKET}"
+          -backend-config="key=kinesis-demo/${DEMO_ENVIRONMENT}/terraform.tfstate"
+          -backend-config="region=${TF_STATE_REGION}"
+          -backend-config="use_lockfile=true"
+
+      - name: Aplicar el plan destroy aprobado
+        working-directory: ${{ env.TF_DIRECTORY }}
+        run: terraform apply -input=false -no-color destroy.tfplan

@@ -18,6 +18,16 @@ hs_err_pid*
 replay_pid*
 
 # ==============================
+# TERRAFORM
+# ==============================
+**/.terraform/*
+*.tfstate
+*.tfstate.*
+*.tfplan
+crash.log
+crash.*.log
+
+# ==============================
 # NODE / REACT / VITE
 # ==============================
 **/node_modules/
