@@ -420,7 +420,26 @@ variable "configuracion_kinesis_video" {
 }
 
 variable "configuracion_backup" {
-  description = "Plan y selección AWS Backup para ARNs aprobados de Aurora y S3; null no instancia recursos."
-  type        = object({ nombre_vault = string, nombre_plan = string, nombre_regla = string, nombre_seleccion = string, arn_rol_backup = string, arns_recursos = set(string), programacion = string, ventana_inicio_minutos = number, ventana_completado_minutos = number, backup_continuo = bool, retencion_dias = number, arn_clave_kms = optional(string) })
-  default     = null
+  description = "Plan AWS Backup con Aurora del entorno y bucket frontend opcional."
+  type = object({
+    nombre_vault               = string
+    nombre_plan                = string
+    nombre_regla               = string
+    nombre_seleccion           = string
+    arn_rol_backup             = string
+    incluir_bucket             = bool
+    arns_recursos_adicionales  = optional(set(string), [])
+    programacion               = string
+    ventana_inicio_minutos     = number
+    ventana_completado_minutos = number
+    backup_continuo            = bool
+    retencion_dias             = number
+    arn_clave_kms              = optional(string)
+  })
+  default = null
+
+  validation {
+    condition     = var.configuracion_backup == null || !var.configuracion_backup.incluir_bucket || var.configuracion_frontend != null
+    error_message = "AWS Backup solo puede seleccionar el bucket frontend si configuracion_frontend estÃ¡ activa."
+  }
 }

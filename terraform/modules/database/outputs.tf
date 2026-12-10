@@ -3,6 +3,11 @@ output "identificador_cluster" {
   value       = aws_rds_cluster.aurora.id
 }
 
+output "arn_cluster" {
+  description = "ARN del clúster Aurora para integrarlo con servicios de respaldo y monitoreo."
+  value       = aws_rds_cluster.aurora.arn
+}
+
 output "endpoint_writer" {
   description = "Endpoint de clúster para conexiones de lectura y escritura y recuperación de failover."
   value       = aws_rds_cluster.aurora.endpoint

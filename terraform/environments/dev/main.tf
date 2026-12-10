@@ -212,14 +212,18 @@ module "kinesis_video" {
 }
 
 module "backup" {
-  for_each                   = var.configuracion_backup == null ? {} : { principal = var.configuracion_backup }
-  source                     = "../../modules/backup"
-  nombre_vault               = each.value.nombre_vault
-  nombre_plan                = each.value.nombre_plan
-  nombre_regla               = each.value.nombre_regla
-  nombre_seleccion           = each.value.nombre_seleccion
-  arn_rol_backup             = each.value.arn_rol_backup
-  arns_recursos              = each.value.arns_recursos
+  for_each         = var.configuracion_backup == null ? {} : { principal = var.configuracion_backup }
+  source           = "../../modules/backup"
+  nombre_vault     = each.value.nombre_vault
+  nombre_plan      = each.value.nombre_plan
+  nombre_regla     = each.value.nombre_regla
+  nombre_seleccion = each.value.nombre_seleccion
+  arn_rol_backup   = each.value.arn_rol_backup
+  arns_recursos = setunion(
+    toset([module.database.arn_cluster]),
+    each.value.incluir_bucket && var.configuracion_frontend != null ? toset([module.s3_frontend["principal"].arn_bucket]) : toset([]),
+    each.value.arns_recursos_adicionales
+  )
   programacion               = each.value.programacion
   ventana_inicio_minutos     = each.value.ventana_inicio_minutos
   ventana_completado_minutos = each.value.ventana_completado_minutos

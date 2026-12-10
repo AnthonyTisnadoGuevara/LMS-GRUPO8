@@ -192,7 +192,8 @@ run "integra_cognito_http_api_vpc_link_y_alb" {
       nombre_regla               = "regla-simulada"
       nombre_seleccion           = "seleccion-simulada"
       arn_rol_backup             = "arn:aws:iam::123456789012:role/backup-simulado"
-      arns_recursos              = ["arn:aws:rds:us-east-1:123456789012:cluster:simulado", "arn:aws:s3:::bucket-simulado"]
+      incluir_bucket             = false
+      arns_recursos_adicionales  = []
       programacion               = "cron(0 5 * * ? *)"
       ventana_inicio_minutos     = 60
       ventana_completado_minutos = 180
