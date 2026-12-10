@@ -82,3 +82,49 @@ output "id_grupo_datos" {
   description = "Identificador del grupo de seguridad de PostgreSQL."
   value       = module.security.id_grupo_datos
 }
+
+output "url_repositorio_ecr_api" {
+  description = "URL del repositorio ECR si se configura el backend ECS."
+  value       = try(module.compute["principal"].url_repositorio_ecr_api, null)
+}
+
+output "dns_balanceador_api" {
+  description = "DNS del balanceador si se configura el backend ECS."
+  value       = try(module.compute["principal"].dns_balanceador_api, null)
+}
+
+output "endpoint_aurora_writer" {
+  description = "Endpoint Writer privado de Aurora cuando se configura el módulo."
+  value       = try(module.database["principal"].endpoint_writer, null)
+}
+
+output "arn_secreto_aurora_maestro" {
+  description = "ARN del secreto maestro creado por RDS; no es el secreto de aplicación requerido por ECS."
+  value       = try(module.database["principal"].arn_secreto_administrador, null)
+  sensitive   = true
+}
+
+output "id_user_pool_cognito" {
+  description = "ID del User Pool Cognito cuando se configura el módulo."
+  value       = try(module.cognito["principal"].id_user_pool, null)
+}
+
+output "id_cliente_cognito" {
+  description = "ID del cliente público Cognito cuando se configura el módulo."
+  value       = try(module.cognito["principal"].id_cliente, null)
+}
+
+output "ruta_health_check_api" {
+  description = "Ruta de salud configurada en el Target Group cuando ECS está habilitado."
+  value       = try(module.compute["principal"].ruta_health_check_api, null)
+}
+
+output "arn_rol_tarea_api" {
+  description = "ARN del rol de aplicación ECS cuando está habilitado el backend."
+  value       = try(module.compute["principal"].arn_rol_tarea, null)
+}
+
+output "arn_rol_tarea_definicion_api" {
+  description = "ARN del Task Role asociado a la Task Definition cuando ECS está habilitado."
+  value       = try(module.compute["principal"].arn_rol_tarea_definicion, null)
+}

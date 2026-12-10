@@ -23,7 +23,7 @@ variable "entorno" {
 variable "aws_region" {
   description = "Región de AWS en la que se crean los recursos del entorno."
   type        = string
-  default     = "us-east-1"
+  default     = "us-east-2"
 
   validation {
     condition     = can(regex("^[a-z]{2}(-[a-z]+)+-[0-9]+$", var.aws_region))
@@ -45,7 +45,7 @@ variable "cidr_vpc" {
 variable "zonas_disponibilidad" {
   description = "Dos zonas de disponibilidad de la región, una para cada subred de cada nivel."
   type        = list(string)
-  default     = ["us-east-1a", "us-east-1b"]
+  default     = ["us-east-2a", "us-east-2b"]
 
   validation {
     condition     = length(var.zonas_disponibilidad) == 2 && length(distinct(var.zonas_disponibilidad)) == 2 && alltrue([for zona in var.zonas_disponibilidad : startswith(zona, var.aws_region) && length(zona) > length(var.aws_region)])
@@ -131,4 +131,107 @@ variable "cidr_entrada_https" {
     ])
     error_message = "Indique al menos un CIDR IPv4 autorizado y alineado; no se admite el rango IPv4 universal."
   }
+}
+
+variable "configuracion_api" {
+  description = "Configuración aprobada para instanciar el backend en ECS; null mantiene ECS sin recursos."
+  type = object({
+    imagen_tag           = string
+    certificado_tls_arn  = string
+    origen_frontend      = string
+    cpu_tarea            = number
+    memoria_tarea        = number
+    cantidad_deseada     = number
+    retencion_logs_dias  = number
+    database_provider    = string
+    auth_provider        = string
+    aurora_secret_arn    = optional(string, "")
+    aurora_ssl_root_cert = optional(string, "/app/certs/rds-global-bundle.pem")
+    secretos_arn = object({
+      SUPABASE_DB_URL             = optional(string)
+      SUPABASE_DB_USERNAME        = optional(string)
+      SUPABASE_DB_PASSWORD        = optional(string)
+      SUPABASE_MIGRATION_USERNAME = optional(string)
+      SUPABASE_MIGRATION_PASSWORD = optional(string)
+      JWT_SECRET                  = string
+    })
+  })
+  default = null
+
+  validation {
+    condition     = var.configuracion_api == null || contains(["supabase", "aurora"], var.configuracion_api.database_provider)
+    error_message = "DATABASE_PROVIDER debe ser supabase o aurora."
+  }
+
+  validation {
+    condition     = var.configuracion_api == null || contains(["local", "cognito"], var.configuracion_api.auth_provider)
+    error_message = "AUTH_PROVIDER debe ser local o cognito."
+  }
+
+  validation {
+    condition = var.configuracion_api == null || var.configuracion_api.database_provider != "aurora" || (
+      var.configuracion_aurora != null && length(var.configuracion_api.aurora_secret_arn) > 0 && length(var.configuracion_api.aurora_ssl_root_cert) > 0
+    )
+    error_message = "Aurora requiere su módulo, el ARN de un secreto de aplicación y una ruta CA legible dentro del contenedor."
+  }
+
+  validation {
+    condition     = var.configuracion_api == null || var.configuracion_api.auth_provider != "cognito" || var.configuracion_cognito != null
+    error_message = "AUTH_PROVIDER=cognito requiere configuracion_cognito."
+  }
+}
+
+variable "configuracion_aurora" {
+  description = "Parámetros aprobados de Aurora; null mantiene el módulo de base de datos sin recursos."
+  type = object({
+    version_motor                            = string
+    nombre_base_datos                        = string
+    usuario_administrador                    = string
+    puerto_postgresql                        = optional(number, 5432)
+    clase_instancia_writer                   = string
+    clase_instancia_reader                   = string
+    retencion_backups_dias                   = number
+    ventana_backup                           = string
+    ventana_mantenimiento                    = string
+    exportaciones_logs                       = list(string)
+    aplicar_cambios_inmediatamente           = bool
+    permitir_actualizacion_mayor             = bool
+    actualizar_version_menor_automaticamente = bool
+    prioridad_promocion_reader               = number
+    identificador_snapshot_final             = string
+  })
+  default = null
+}
+
+variable "configuracion_cognito" {
+  description = "Parámetros aprobados para Cognito; null mantiene el módulo sin recursos."
+  type = object({
+    nombre_user_pool       = string
+    nombre_cliente         = string
+    atributos_usuario      = list(string)
+    atributos_verificados  = list(string)
+    configuracion_mfa      = string
+    proteccion_eliminacion = string
+    politica_contrasenas = object({
+      longitud_minima        = number
+      requiere_minusculas    = bool
+      requiere_numeros       = bool
+      requiere_simbolos      = bool
+      requiere_mayusculas    = bool
+      vigencia_temporal_dias = number
+    })
+    flujos_autenticacion        = list(string)
+    flujos_oauth                = list(string)
+    alcances_oauth              = list(string)
+    proveedores_identidad       = list(string)
+    urls_callback               = list(string)
+    urls_cierre_sesion          = list(string)
+    validez_token_acceso        = number
+    validez_token_id            = number
+    validez_token_actualizacion = number
+    unidad_token_acceso         = string
+    unidad_token_id             = string
+    unidad_token_actualizacion  = string
+  })
+  default = null
 }
