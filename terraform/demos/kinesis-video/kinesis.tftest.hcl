@@ -5,11 +5,6 @@ mock_provider "aws" {
       name = "stream-demo"
     }
   }
-  mock_resource "aws_iam_policy" {
-    defaults = {
-      arn = "arn:aws:iam::123456789012:policy/LMSKinesisDemo"
-    }
-  }
 }
 
 run "crea_un_solo_stream_y_expone_identidad" {
@@ -27,8 +22,8 @@ run "crea_un_solo_stream_y_expone_identidad" {
   }
 
   assert {
-    condition     = output.arn_politica_productor != "" && output.arn_politica_lector != ""
-    error_message = "El demo debe exponer politicas separadas de productor y lector."
+    condition     = strcontains(aws_iam_policy.productor_kinesis_demo.policy, "kinesisvideo:PutMedia") && strcontains(aws_iam_policy.productor_kinesis_demo.policy, output.arn_stream) && strcontains(aws_iam_policy.lector_kinesis_demo.policy, "kinesisvideo:GetMedia") && strcontains(aws_iam_policy.lector_kinesis_demo.policy, output.arn_stream)
+    error_message = "Las politicas de demo deben usar acciones distintas y el ARN del stream configurado."
   }
 
   assert {
