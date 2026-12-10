@@ -161,12 +161,12 @@ export function ExamSection({ role, course, data, loading, createMutation, quest
     {canManage && <Panel title={editingExam?'Editar examen':'Crear examen'} className="mb-6">
       <Select value={editingExam?.id??''} onChange={event=>setEditingExam(data.find(item=>item.id===event.target.value)??null)}><option value="">{data.length?'Crear examen nuevo':'Crear primer examen'}</option>{data.filter(item=>item.status!=='CLOSED').map(item=><option key={item.id} value={item.id}>Editar: {item.title}</option>)}</Select>
       <form key={editingExam?.id??'new-exam'} onSubmit={event=>{event.preventDefault();const d=new FormData(event.currentTarget);const body={title:d.get('title'),description:d.get('description')||null,opensAt:d.get('opensAt')?new Date(String(d.get('opensAt'))).toISOString():null,closesAt:d.get('closesAt')?new Date(String(d.get('closesAt'))).toISOString():null,durationMinutes:Number(d.get('durationMinutes')),maxAttempts:Number(d.get('maxAttempts')),randomizeQuestions:d.get('randomize')==='on'};if(editingExam)updateExamMutation.mutate({id:editingExam.id,body});else createMutation.mutate({courseId:course?.id,...body})}} className="mt-4 grid gap-4 sm:grid-cols-2 xl:grid-cols-3">
-        <FormField label="Titulo"><Field name="title" required maxLength={200} defaultValue={editingExam?.title}/></FormField>
+        <FormField label="Título"><Field name="title" required maxLength={200} defaultValue={editingExam?.title}/></FormField>
         <FormField label="Duracion (minutos)"><Field name="durationMinutes" type="number" min="1" required defaultValue={editingExam?.durationMinutes??60}/></FormField>
         <FormField label="Intentos"><Field name="maxAttempts" type="number" min="1" required defaultValue={editingExam?.maxAttempts??1}/></FormField>
         <FormField label="Apertura"><Field name="opensAt" type="datetime-local" defaultValue={editingExam?.opensAt?new Date(editingExam.opensAt).toISOString().slice(0,16):''}/></FormField>
         <FormField label="Cierre"><Field name="closesAt" type="datetime-local" defaultValue={editingExam?.closesAt?new Date(editingExam.closesAt).toISOString().slice(0,16):''}/></FormField>
-        <FormField label="Descripcion"><TextArea name="description" defaultValue={editingExam?.description??''}/></FormField>
+        <FormField label="Descripción"><TextArea name="description" defaultValue={editingExam?.description??''}/></FormField>
         <label className="flex items-center gap-2 text-sm"><input name="randomize" type="checkbox" defaultChecked={editingExam?.randomizeQuestions??false}/>Orden aleatorio</label>
         <div className="flex gap-2"><PrimaryButton disabled={!course||createMutation.isPending||updateExamMutation.isPending}>{editingExam?'Guardar cambios':'Crear examen'}</PrimaryButton>{editingExam&&<QuietButton type="button" onClick={()=>setEditingExam(null)}>Cancelar</QuietButton>}</div>
       </form>

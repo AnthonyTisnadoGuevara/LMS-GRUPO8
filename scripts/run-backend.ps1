@@ -2,7 +2,7 @@
 $projectRoot = (Resolve-Path (Join-Path $PSScriptRoot '..')).Path
 $envFile = Join-Path $projectRoot '.env'
 if (-not (Test-Path -LiteralPath $envFile)) {
-    throw 'Create .env from .env.example and fill the database/JWT values first.'
+    throw 'Cree .env a partir de .env.example y configure las variables locales de PostgreSQL y JWT.'
 }
 
 foreach ($line in Get-Content -LiteralPath $envFile) {
@@ -21,11 +21,11 @@ foreach ($line in Get-Content -LiteralPath $envFile) {
 $required = @('SUPABASE_DB_URL','SUPABASE_DB_USERNAME','SUPABASE_DB_PASSWORD','SUPABASE_MIGRATION_USERNAME','SUPABASE_MIGRATION_PASSWORD','JWT_SECRET')
 $missing = @($required | Where-Object { -not (Get-Item -Path "Env:$_" -ErrorAction SilentlyContinue).Value })
 if ($missing.Count -gt 0) {
-    throw ('Set these variables in .env: ' + ($missing -join ', '))
+    throw ('Configure estas variables en .env: ' + ($missing -join ', '))
 }
 $localPostgresUrlPattern = '(?i)^jdbc:postgresql://(?:localhost|127\.0\.0\.1|\[::1\])(?::\d+)?(?:/|[?;]|$)'
 if ($env:SUPABASE_DB_URL -notmatch $localPostgresUrlPattern) {
-    throw 'Refusing to start: this development script permits only local PostgreSQL (localhost, 127.0.0.1, or [::1]). Remote databases, including Supabase, are blocked to prevent Flyway migrations.'
+    throw 'Inicio cancelado: este script de desarrollo solo permite PostgreSQL local (localhost, 127.0.0.1 o [::1]). Se bloquean las bases remotas, incluida Supabase, para impedir migraciones Flyway fuera del entorno local.'
 }
 
 Push-Location $projectRoot

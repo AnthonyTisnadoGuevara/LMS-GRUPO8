@@ -79,7 +79,7 @@ Dockerfile                          Imagen del backend
 
 ## Configuración local
 
-1. Copia `.env.example` a `.env` y completa **localmente** las contraseñas de PostgreSQL y `JWT_SECRET` con valores únicos. El ejemplo no contiene credenciales utilizables. No publiques `.env` ni reutilices estos secretos en Supabase u otros entornos.
+1. Copia `.env.example` a `.env` y completa **localmente** las contraseñas de PostgreSQL y `JWT_SECRET` con valores únicos. El archivo no contiene credenciales utilizables. No publiques `.env` ni reutilices estos secretos en otros entornos.
 2. `frontend/.env.example` documenta `VITE_API_URL`; por defecto, el frontend local apunta a `http://localhost:8080/api/v1`. No agregues secretos a variables `VITE_`: se incorporan al código entregado al navegador.
 3. El bootstrap de administrador permanece deshabilitado por defecto. Habilítalo solo en una base local aislada, por un período breve, con credenciales de prueba; vuelve a deshabilitarlo al terminar.
 
@@ -107,7 +107,7 @@ En otra terminal, inicia Vite:
 
 ```powershell
 cd frontend
-npm install
+npm ci
 npm run dev
 ```
 
@@ -150,13 +150,13 @@ Con la API local ejecutándose:
 
 Swagger está habilitado en la configuración actual de desarrollo. No publiques el servicio en Internet sin revisar la exposición de documentación y la configuración de producción.
 
-## Alcance y pendientes
+## Limitaciones de la versión actual
 
 - Los materiales se registran como enlaces externos. Supabase Storage no está operativo y no hay carga de archivos implementada.
 - No se encontró un flujo de recuperación de contraseña.
 - Los tokens de sesión se guardan en `sessionStorage`; evalúa un mecanismo `HttpOnly` antes de exponer el servicio fuera del entorno local.
 - No se encontró limitación de intentos de login.
-- El endpoint de reporte docente incluye conteos globales de usuarios aunque el docente no ve esos indicadores en la interfaz. Este punto queda pendiente.
+- El endpoint de reporte docente incluye conteos globales de usuarios aunque el docente no ve esos indicadores en la interfaz; la respuesta de API requiere limitarse al alcance del docente.
 - La asistencia requiere una videoclase registrada; no crea por sí misma una reunión del proveedor.
 
 ## Seguridad y datos

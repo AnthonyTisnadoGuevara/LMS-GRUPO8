@@ -1,4 +1,4 @@
-# Environment variables and local secrets
+# Variables de entorno y secretos locales
 .env
 .env.*
 **/.env
@@ -7,18 +7,18 @@
 frontend/.env
 frontend/.env.*
 
-# Build output and dependency caches
+# Artefactos de compilación y cachés de dependencias
 **/node_modules/
 **/target/
 **/dist/
 **/coverage/
 **/.vite/
 
-# Git metadata
+# Metadatos de Git
 .git/
 **/.git/
 
-# Logs and temporary files
+# Registros y archivos temporales
 **/*.log
 **/*.tmp
 **/hs_err_pid*
@@ -26,6 +26,6 @@ frontend/.env.*
 **/.DS_Store
 **/Thumbs.db
 
-# Local IDE files
+# Archivos locales de editores
 **/.idea/
 **/.vscode/
