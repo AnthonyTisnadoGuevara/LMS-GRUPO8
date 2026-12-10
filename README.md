@@ -1,7 +1,5 @@
 # Informe de arquitectura en AWS
 
-> Contenido del informe académico a partir de la descripción del proyecto (sin la carátula). Las metas de capacidad y continuidad aquí indicadas son objetivos de diseño que deben validarse mediante pruebas; no constituyen garantías contractuales de AWS.
-
 ## 1. Descripción del proyecto
 
 Se propone una plataforma LMS multiinstitucional para colegios, institutos, universidades y centros de capacitación. Varias organizaciones comparten infraestructura, con aislamiento de sus datos académicos y administrativos mediante un modelo multi-tenant. La usarán estudiantes, docentes y administradores institucionales. Incluye gestión de usuarios y roles, cursos, matrículas, tareas, evaluaciones, materiales educativos y notificaciones.
