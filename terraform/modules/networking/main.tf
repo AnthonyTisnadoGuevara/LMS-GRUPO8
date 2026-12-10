@@ -10,6 +10,17 @@ resource "aws_vpc" "principal" {
   }
 }
 
+resource "aws_internet_gateway" "principal" {
+  vpc_id = aws_vpc.principal.id
+
+  tags = {
+    Name     = "${var.nombre_proyecto}-${var.entorno}-internet-gateway"
+    Proyecto = var.nombre_proyecto
+    Entorno  = var.entorno
+    Tipo     = "internet-gateway"
+  }
+}
+
 resource "aws_subnet" "publica" {
   count = 2
 
