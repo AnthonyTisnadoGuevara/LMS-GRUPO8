@@ -23,7 +23,7 @@ variable "entorno" {
 variable "aws_region" {
   description = "Región de AWS en la que se crean los recursos del entorno."
   type        = string
-  default     = "us-east-1"
+  default     = "us-east-2"
 
   validation {
     condition     = can(regex("^[a-z]{2}(-[a-z]+)+-[0-9]+$", var.aws_region))
@@ -45,7 +45,7 @@ variable "cidr_vpc" {
 variable "zonas_disponibilidad" {
   description = "Dos zonas de disponibilidad de la región, una para cada subred de cada nivel."
   type        = list(string)
-  default     = ["us-east-1a", "us-east-1b"]
+  default     = ["us-east-2a", "us-east-2b"]
 
   validation {
     condition     = length(var.zonas_disponibilidad) == 2 && length(distinct(var.zonas_disponibilidad)) == 2 && alltrue([for zona in var.zonas_disponibilidad : startswith(zona, var.aws_region) && length(zona) > length(var.aws_region)])
@@ -206,26 +206,31 @@ variable "retencion_logs_dias" {
 variable "secreto_db_url_arn" {
   description = "ARN del secreto que contiene la URL JDBC de PostgreSQL dentro de la capa de datos."
   type        = string
+  default     = ""
 }
 
 variable "secreto_db_usuario_arn" {
   description = "ARN del secreto que contiene el usuario de conexión de PostgreSQL."
   type        = string
+  default     = ""
 }
 
 variable "secreto_db_contrasena_arn" {
   description = "ARN del secreto que contiene la contraseña de conexión de PostgreSQL."
   type        = string
+  default     = ""
 }
 
 variable "secreto_migracion_usuario_arn" {
   description = "ARN del secreto que contiene el usuario de migraciones Flyway."
   type        = string
+  default     = ""
 }
 
 variable "secreto_migracion_contrasena_arn" {
   description = "ARN del secreto que contiene la contraseña de migraciones Flyway."
   type        = string
+  default     = ""
 }
 
 variable "secreto_jwt_arn" {
@@ -442,4 +447,48 @@ variable "configuracion_backup" {
     condition     = var.configuracion_backup == null || !var.configuracion_backup.incluir_bucket || var.configuracion_frontend != null
     error_message = "AWS Backup solo puede seleccionar el bucket frontend si configuracion_frontend estÃ¡ activa."
   }
+}
+
+variable "database_provider" {
+  description = "Proveedor de datos utilizado por el backend ECS."
+  type        = string
+  default     = "supabase"
+
+  validation {
+    condition     = contains(["supabase", "aurora"], var.database_provider)
+    error_message = "DATABASE_PROVIDER debe ser supabase o aurora."
+  }
+}
+
+variable "auth_provider" {
+  description = "Proveedor de autenticación utilizado por el backend ECS."
+  type        = string
+  default     = "local"
+
+  validation {
+    condition     = contains(["local", "cognito"], var.auth_provider)
+    error_message = "AUTH_PROVIDER debe ser local o cognito."
+  }
+
+  validation {
+    condition     = var.auth_provider != "cognito" || var.configuracion_cognito != null
+    error_message = "AUTH_PROVIDER=cognito requiere configuracion_cognito."
+  }
+}
+
+variable "aurora_secret_arn" {
+  description = "ARN de un secreto de aplicación Aurora con credenciales runtime y Flyway."
+  type        = string
+  default     = ""
+
+  validation {
+    condition     = var.database_provider != "aurora" || length(trimspace(var.aurora_secret_arn)) > 0
+    error_message = "DATABASE_PROVIDER=aurora requiere el ARN del secreto de aplicación."
+  }
+}
+
+variable "aurora_ssl_root_cert" {
+  description = "Ruta del bundle CA de RDS incluido en la imagen del backend."
+  type        = string
+  default     = "/app/certs/rds-global-bundle.pem"
 }

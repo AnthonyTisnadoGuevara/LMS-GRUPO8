@@ -1,0 +1,47 @@
+# Copie este archivo a terraform.tfvars y complete únicamente valores aprobados.
+# No agregue credenciales ni secretos.
+#
+# aws_region = "<REGION_APROBADA>"
+# retencion_logs_dias = <RETENCION_APROBADA>
+# proteger_logs = <true_o_false_aprobado>
+# clave_kms_logs_arn = null
+# etiquetas = {}
+#
+# funciones = {
+#   "<NOMBRE_FUNCION>" = {
+#     archivo_local = "build/<paquete>.zip"
+#     runtime = "<RUNTIME_APROBADO>"
+#     handler = "handler.handler"
+#     timeout = <SEGUNDOS_APROBADOS>
+#     memoria = <MB_APROBADOS>
+#     publicar = false
+#     arquitecturas = ["<ARQUITECTURA_APROBADA>"]
+#     variables_entorno = {}
+#     # sns_topic_arn requiere un tópico SNS existente aprobado.
+#     # stream_kinesis requiere nombre y ARN de un stream existente aprobado.
+#   }
+# }
+#
+# notificaciones_s3 = {
+#   "<IDENTIFICADOR_BUCKET>" = {
+#     nombre_bucket = "<BUCKET_EXISTENTE>"
+#     arn_bucket = "<ARN_BUCKET_EXISTENTE>"
+#     destinos = {
+#       "<IDENTIFICADOR_TRIGGER>" = {
+#         funcion = "<NOMBRE_FUNCION>"
+#         eventos = ["<EVENTO_S3_APROBADO>"]
+#         prefijo = "<PREFIJO_OPCIONAL>"
+#         sufijo = "<SUFIJO_OPCIONAL>"
+#       }
+#     }
+#   }
+# }
+#
+# programaciones_eventbridge = {
+#   "<NOMBRE_REGLA>" = {
+#     funcion = "<NOMBRE_FUNCION>"
+#     descripcion = "<DESCRIPCION_APROBADA>"
+#     expresion = "<CRON_O_RATE_APROBADO>"
+#     habilitada = <true_o_false_aprobado>
+#   }
+# }

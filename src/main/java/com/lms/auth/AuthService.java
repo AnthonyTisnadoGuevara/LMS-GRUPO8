@@ -2,8 +2,10 @@ package com.lms.auth;
 import com.lms.auth.dto.*; import com.lms.security.JwtService; import com.lms.users.entity.*; import com.lms.users.repository.*;
 import org.springframework.security.authentication.*; import org.springframework.security.core.Authentication; import org.springframework.security.crypto.password.PasswordEncoder;
 import org.springframework.stereotype.Service; import org.springframework.transaction.annotation.Transactional;
+import org.springframework.boot.autoconfigure.condition.ConditionalOnProperty;
 import java.nio.charset.StandardCharsets; import java.security.*; import java.time.Instant; import java.util.Base64;
 @Service
+@ConditionalOnProperty(prefix="lms.auth",name="provider",havingValue="local",matchIfMissing=true)
 public class AuthService {
  private final AuthenticationManager manager; private final ProfileRepository profiles; private final RefreshTokenRepository tokens; private final PasswordEncoder encoder; private final JwtService jwt; private final long refreshExpiration;
  public AuthService(AuthenticationManager manager,ProfileRepository profiles,RefreshTokenRepository tokens,PasswordEncoder encoder,JwtService jwt,@org.springframework.beans.factory.annotation.Value("${lms.jwt.refresh-expiration}") long refreshExpiration){this.manager=manager;this.profiles=profiles;this.tokens=tokens;this.encoder=encoder;this.jwt=jwt;this.refreshExpiration=refreshExpiration;if(refreshExpiration<60000)throw new IllegalStateException("JWT_REFRESH_EXPIRATION debe ser como mínimo de 60000 ms.");}

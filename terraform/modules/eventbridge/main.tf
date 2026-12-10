@@ -4,13 +4,13 @@ resource "aws_cloudwatch_event_bus" "this" {
 }
 
 resource "aws_cloudwatch_event_rule" "this" {
-  for_each       = var.reglas
-  name            = each.key
-  event_bus_name  = aws_cloudwatch_event_bus.this.name
-  description     = each.value.descripcion
-  event_pattern   = each.value.patron_evento
+  for_each            = var.reglas
+  name                = each.key
+  event_bus_name      = aws_cloudwatch_event_bus.this.name
+  description         = each.value.descripcion
+  event_pattern       = each.value.patron_evento
   schedule_expression = each.value.expresion_programacion
-  state           = each.value.habilitada ? "ENABLED" : "DISABLED"
+  state               = each.value.habilitada ? "ENABLED" : "DISABLED"
 }
 
 resource "aws_cloudwatch_event_target" "this" {

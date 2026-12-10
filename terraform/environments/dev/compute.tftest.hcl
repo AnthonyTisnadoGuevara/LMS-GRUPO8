@@ -13,13 +13,13 @@ mock_provider "aws" {
 
   mock_resource "aws_lb" {
     defaults = {
-      arn = "arn:aws:elasticloadbalancing:us-east-1:123456789012:loadbalancer/app/prueba/1234567890123456"
+      arn = "arn:aws:elasticloadbalancing:us-east-2:123456789012:loadbalancer/app/prueba/1234567890123456"
     }
   }
 
   mock_resource "aws_lb_target_group" {
     defaults = {
-      arn = "arn:aws:elasticloadbalancing:us-east-1:123456789012:targetgroup/prueba/1234567890123456"
+      arn = "arn:aws:elasticloadbalancing:us-east-2:123456789012:targetgroup/prueba/1234567890123456"
     }
   }
 
@@ -58,7 +58,7 @@ run "crea_componentes_compute_con_proveedor_simulado" {
   variables {
     cidr_entrada_https               = ["198.51.100.0/24"]
     imagen_api_tag                   = "imagen-prueba"
-    certificado_tls_arn              = "arn:aws:acm:us-east-1:123456789012:certificate/prueba"
+    certificado_tls_arn              = "arn:aws:acm:us-east-2:123456789012:certificate/prueba"
     origen_frontend                  = "https://lms.example.invalid"
     cpu_tarea_api                    = 1024
     memoria_tarea_api                = 2048
@@ -80,5 +80,15 @@ run "crea_componentes_compute_con_proveedor_simulado" {
   assert {
     condition     = length(output.url_repositorio_ecr_api) > 0 && length(output.dns_balanceador_api) > 0
     error_message = "El módulo debe exponer las direcciones del repositorio ECR y del balanceador."
+  }
+
+  assert {
+    condition     = output.ruta_health_check_api == "/actuator/health"
+    error_message = "El Target Group debe consultar el health check público del backend."
+  }
+
+  assert {
+    condition     = output.arn_rol_tarea_api == output.arn_rol_tarea_definicion_api
+    error_message = "La Task Definition debe asignar el rol de runtime del contenedor."
   }
 }

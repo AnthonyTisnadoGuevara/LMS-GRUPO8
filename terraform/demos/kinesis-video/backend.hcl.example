@@ -1,0 +1,6 @@
+# Configure un bucket S3 preexistente y dedicado o aprobado para el estado remoto.
+# El objeto de estado se fija en workflows para aislar esta demostración.
+bucket = "REEMPLAZAR_POR_BUCKET_DE_ESTADO_APROBADO"
+key = "kinesis-video-demo/terraform.tfstate"
+region = "REEMPLAZAR_POR_REGION_APROBADA"
+use_lockfile = true

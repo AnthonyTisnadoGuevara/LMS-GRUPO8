@@ -69,7 +69,6 @@ resource "aws_rds_cluster_instance" "reader" {
   auto_minor_version_upgrade = var.actualizar_version_menor_automaticamente
   publicly_accessible        = false
 
-  # La primera instancia creada establece el Writer inicial del clúster.
   depends_on = [aws_rds_cluster_instance.writer]
 
   tags = {

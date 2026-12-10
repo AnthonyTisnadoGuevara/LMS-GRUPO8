@@ -5,10 +5,10 @@ variable "id_clave_kms" {
   default     = ""
 }
 variable "suscripciones" {
-  type = map(object({ protocolo = string, endpoint = string }))
+  type    = map(object({ protocolo = string, endpoint = string }))
   default = {}
 }
 variable "etiquetas" {
-  type = map(string)
+  type    = map(string)
   default = {}
 }

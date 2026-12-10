@@ -1,0 +1,8 @@
+{
+  "apiUrl": "",
+  "apiDocsUrl": "",
+  "awsRegion": "",
+  "awsProfile": "default",
+  "bucketName": "",
+  "cloudFrontDistributionId": ""
+}

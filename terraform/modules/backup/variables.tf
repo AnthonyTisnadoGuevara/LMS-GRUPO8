@@ -6,7 +6,7 @@ variable "arn_rol_backup" { type = string }
 variable "arns_recursos" {
   type = set(string)
   validation {
-    condition = length(var.arns_recursos) > 0
+    condition     = length(var.arns_recursos) > 0
     error_message = "AWS Backup requiere ARNs de recursos aprobados para la selección."
   }
 }
@@ -16,10 +16,10 @@ variable "ventana_completado_minutos" { type = number }
 variable "backup_continuo" { type = bool }
 variable "retencion_dias" { type = number }
 variable "arn_clave_kms" {
-  type = string
+  type    = string
   default = null
 }
 variable "etiquetas" {
-  type = map(string)
+  type    = map(string)
   default = {}
 }
