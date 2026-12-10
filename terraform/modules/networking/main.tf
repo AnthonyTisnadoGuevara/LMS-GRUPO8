@@ -10,6 +10,22 @@ resource "aws_vpc" "principal" {
   }
 }
 
+resource "aws_subnet" "publica" {
+  count = 2
+
+  vpc_id                  = aws_vpc.principal.id
+  availability_zone       = var.zonas_disponibilidad[count.index]
+  cidr_block              = var.cidr_subredes_publicas[count.index]
+  map_public_ip_on_launch = true
+
+  tags = {
+    Name     = "${var.nombre_proyecto}-${var.entorno}-publica-${count.index + 1}"
+    Proyecto = var.nombre_proyecto
+    Entorno  = var.entorno
+    Tipo     = "publica"
+  }
+}
+
 output "id_vpc" {
   description = "Identificador de la VPC creada para el entorno."
   value       = aws_vpc.principal.id
