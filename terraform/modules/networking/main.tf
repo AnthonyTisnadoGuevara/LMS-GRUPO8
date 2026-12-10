@@ -67,6 +67,66 @@ resource "aws_subnet" "privada_datos" {
   }
 }
 
+resource "aws_route_table" "publica" {
+  vpc_id = aws_vpc.principal.id
+
+  tags = {
+    Name     = "${var.nombre_proyecto}-${var.entorno}-rutas-publicas"
+    Proyecto = var.nombre_proyecto
+    Entorno  = var.entorno
+    Tipo     = "rutas-publicas"
+  }
+}
+
+resource "aws_route" "publica_internet" {
+  route_table_id         = aws_route_table.publica.id
+  destination_cidr_block = "0.0.0.0/0"
+  gateway_id             = aws_internet_gateway.principal.id
+}
+
+resource "aws_route_table_association" "publica" {
+  count = 2
+
+  subnet_id      = aws_subnet.publica[count.index].id
+  route_table_id = aws_route_table.publica.id
+}
+
+resource "aws_route_table" "privada_aplicaciones" {
+  vpc_id = aws_vpc.principal.id
+
+  tags = {
+    Name     = "${var.nombre_proyecto}-${var.entorno}-rutas-aplicaciones"
+    Proyecto = var.nombre_proyecto
+    Entorno  = var.entorno
+    Tipo     = "rutas-privadas-aplicaciones"
+  }
+}
+
+resource "aws_route_table_association" "privada_aplicaciones" {
+  count = 2
+
+  subnet_id      = aws_subnet.privada_aplicaciones[count.index].id
+  route_table_id = aws_route_table.privada_aplicaciones.id
+}
+
+resource "aws_route_table" "privada_datos" {
+  vpc_id = aws_vpc.principal.id
+
+  tags = {
+    Name     = "${var.nombre_proyecto}-${var.entorno}-rutas-datos"
+    Proyecto = var.nombre_proyecto
+    Entorno  = var.entorno
+    Tipo     = "rutas-privadas-datos"
+  }
+}
+
+resource "aws_route_table_association" "privada_datos" {
+  count = 2
+
+  subnet_id      = aws_subnet.privada_datos[count.index].id
+  route_table_id = aws_route_table.privada_datos.id
+}
+
 output "id_vpc" {
   description = "Identificador de la VPC creada para el entorno."
   value       = aws_vpc.principal.id
