@@ -2,6 +2,8 @@
 
 Este directorio define la red de AWS del proyecto. La configuración del entorno de desarrollo se ejecuta desde `terraform/environments/dev` y reutiliza el módulo `terraform/modules/networking`.
 
+El entorno `dev` también conecta el módulo de grupos de seguridad descrito en [`modules/security/README.md`](modules/security/README.md).
+
 ## Componentes
 
 - Una VPC IPv4 con soporte DNS y nombres DNS habilitados.
