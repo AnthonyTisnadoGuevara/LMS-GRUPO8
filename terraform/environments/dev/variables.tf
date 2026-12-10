@@ -132,3 +132,103 @@ variable "cidr_entrada_https" {
     error_message = "Indique al menos un CIDR IPv4 autorizado y alineado; no se admite el rango IPv4 universal."
   }
 }
+
+variable "imagen_api_tag" {
+  description = "Etiqueta de la imagen del backend que se ejecutará en ECS."
+  type        = string
+
+  validation {
+    condition     = length(trimspace(var.imagen_api_tag)) > 0 && !strcontains(var.imagen_api_tag, ":")
+    error_message = "Indique una etiqueta de imagen no vacía, sin incluir dos puntos ni el nombre del repositorio."
+  }
+}
+
+variable "certificado_tls_arn" {
+  description = "ARN del certificado ACM regional que protegerá el listener HTTPS del balanceador."
+  type        = string
+
+  validation {
+    condition     = can(regex("^arn:[^:]+:acm:[^:]+:[0-9]{12}:certificate/.+$", var.certificado_tls_arn))
+    error_message = "Indique el ARN regional de un certificado ACM."
+  }
+}
+
+variable "origen_frontend" {
+  description = "Origen HTTPS del frontend autorizado por la configuración CORS del backend."
+  type        = string
+
+  validation {
+    condition     = can(regex("^https://[^/]+$", var.origen_frontend))
+    error_message = "El origen del frontend debe ser un origen HTTPS sin ruta."
+  }
+}
+
+variable "cpu_tarea_api" {
+  description = "Unidades de CPU Fargate asignadas a la tarea del backend."
+  type        = number
+
+  validation {
+    condition     = var.cpu_tarea_api > 0
+    error_message = "La CPU de la tarea debe ser un valor positivo admitido por Fargate."
+  }
+}
+
+variable "memoria_tarea_api" {
+  description = "Memoria en MiB asignada a la tarea del backend."
+  type        = number
+
+  validation {
+    condition     = var.memoria_tarea_api > 0
+    error_message = "La memoria de la tarea debe ser un valor positivo admitido por Fargate."
+  }
+}
+
+variable "cantidad_deseada_api" {
+  description = "Cantidad de tareas del backend que ECS debe mantener en ejecución."
+  type        = number
+
+  validation {
+    condition     = var.cantidad_deseada_api >= 1 && floor(var.cantidad_deseada_api) == var.cantidad_deseada_api
+    error_message = "La cantidad deseada debe ser un entero igual o mayor que uno."
+  }
+}
+
+variable "retencion_logs_dias" {
+  description = "Retención en días de los registros de ejecución del backend en CloudWatch Logs."
+  type        = number
+
+  validation {
+    condition     = contains([1, 3, 5, 7, 14, 30, 60, 90, 120, 150, 180, 365, 400, 545, 731, 1827, 3653], var.retencion_logs_dias)
+    error_message = "La retención debe corresponder a un período admitido por CloudWatch Logs."
+  }
+}
+
+variable "secreto_db_url_arn" {
+  description = "ARN del secreto que contiene la URL JDBC de PostgreSQL dentro de la capa de datos."
+  type        = string
+}
+
+variable "secreto_db_usuario_arn" {
+  description = "ARN del secreto que contiene el usuario de conexión de PostgreSQL."
+  type        = string
+}
+
+variable "secreto_db_contrasena_arn" {
+  description = "ARN del secreto que contiene la contraseña de conexión de PostgreSQL."
+  type        = string
+}
+
+variable "secreto_migracion_usuario_arn" {
+  description = "ARN del secreto que contiene el usuario de migraciones Flyway."
+  type        = string
+}
+
+variable "secreto_migracion_contrasena_arn" {
+  description = "ARN del secreto que contiene la contraseña de migraciones Flyway."
+  type        = string
+}
+
+variable "secreto_jwt_arn" {
+  description = "ARN del secreto que contiene la clave de firma JWT del backend."
+  type        = string
+}

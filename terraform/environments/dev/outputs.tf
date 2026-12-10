@@ -82,3 +82,28 @@ output "id_grupo_datos" {
   description = "Identificador del grupo de seguridad de PostgreSQL."
   value       = module.security.id_grupo_datos
 }
+
+output "url_repositorio_ecr_api" {
+  description = "URL del repositorio ECR de la API del entorno de desarrollo."
+  value       = module.compute.url_repositorio_ecr_api
+}
+
+output "id_cluster_ecs" {
+  description = "Identificador del clúster ECS del entorno de desarrollo."
+  value       = module.compute.id_cluster_ecs
+}
+
+output "nombre_servicio_ecs_api" {
+  description = "Nombre del servicio ECS del backend."
+  value       = module.compute.nombre_servicio_ecs_api
+}
+
+output "dns_balanceador_api" {
+  description = "Nombre DNS del balanceador HTTPS del backend."
+  value       = module.compute.dns_balanceador_api
+}
+
+output "arn_grupo_logs_api" {
+  description = "ARN del grupo de CloudWatch Logs de la API."
+  value       = module.compute.arn_grupo_logs_api
+}
