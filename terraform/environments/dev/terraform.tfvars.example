@@ -27,3 +27,7 @@ cidr_subredes_privadas_datos = [
 
 # Antes de planificar, agregue aquí el CIDR IPv4 autorizado por la institución o el laboratorio.
 # Incorpore cidr_entrada_https con el CIDR IPv4 autorizado por la institución o el laboratorio.
+
+# La capa compute requiere valores aprobados para: imagen_api_tag, certificado_tls_arn, origen_frontend,
+# cpu_tarea_api, memoria_tarea_api, cantidad_deseada_api, retencion_logs_dias y los seis ARN de secretos.
+# Agregue esos valores solo en el archivo local de variables, nunca incluya valores de secretos aquí.
