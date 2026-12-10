@@ -1,10 +1,11 @@
 package com.lms.config;
 import com.lms.security.JwtAuthenticationFilter; import org.springframework.beans.factory.annotation.Value; import org.springframework.context.annotation.*; import org.springframework.http.HttpMethod;
 import org.springframework.security.authentication.*; import org.springframework.security.config.annotation.authentication.configuration.AuthenticationConfiguration;
+import org.springframework.boot.autoconfigure.condition.ConditionalOnProperty;
 import org.springframework.security.config.annotation.method.configuration.EnableMethodSecurity; import org.springframework.security.config.annotation.web.builders.HttpSecurity;
 import org.springframework.security.config.http.SessionCreationPolicy; import org.springframework.security.crypto.bcrypt.BCryptPasswordEncoder; import org.springframework.security.crypto.password.PasswordEncoder;
 import org.springframework.security.web.*; import org.springframework.security.web.authentication.HttpStatusEntryPoint; import org.springframework.security.web.authentication.UsernamePasswordAuthenticationFilter; import org.springframework.security.web.header.writers.ReferrerPolicyHeaderWriter.ReferrerPolicy; import org.springframework.web.cors.*; import org.springframework.web.cors.UrlBasedCorsConfigurationSource;
-@Configuration @EnableMethodSecurity
+@Configuration @EnableMethodSecurity @ConditionalOnProperty(prefix="lms.auth",name="provider",havingValue="local",matchIfMissing=true)
 public class SecurityConfig {
  @Bean SecurityFilterChain filterChain(HttpSecurity http,JwtAuthenticationFilter jwt)throws Exception{
   return http.csrf(c->c.disable()).cors(org.springframework.security.config.Customizer.withDefaults()).headers(h->h.frameOptions(f->f.deny()).referrerPolicy(r->r.policy(ReferrerPolicy.STRICT_ORIGIN_WHEN_CROSS_ORIGIN))).sessionManagement(s->s.sessionCreationPolicy(SessionCreationPolicy.STATELESS))
