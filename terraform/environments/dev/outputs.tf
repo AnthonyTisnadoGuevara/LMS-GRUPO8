@@ -84,47 +84,117 @@ output "id_grupo_datos" {
 }
 
 output "url_repositorio_ecr_api" {
-  description = "URL del repositorio ECR si se configura el backend ECS."
-  value       = try(module.compute["principal"].url_repositorio_ecr_api, null)
+  description = "URL del repositorio ECR de la API del entorno de desarrollo."
+  value       = module.compute.url_repositorio_ecr_api
+}
+
+output "id_cluster_ecs" {
+  description = "Identificador del clúster ECS del entorno de desarrollo."
+  value       = module.compute.id_cluster_ecs
+}
+
+output "nombre_servicio_ecs_api" {
+  description = "Nombre del servicio ECS del backend."
+  value       = module.compute.nombre_servicio_ecs_api
 }
 
 output "dns_balanceador_api" {
-  description = "DNS del balanceador si se configura el backend ECS."
-  value       = try(module.compute["principal"].dns_balanceador_api, null)
+  description = "Nombre DNS del balanceador HTTPS del backend."
+  value       = module.compute.dns_balanceador_api
 }
 
-output "endpoint_aurora_writer" {
-  description = "Endpoint Writer privado de Aurora cuando se configura el módulo."
-  value       = try(module.database["principal"].endpoint_writer, null)
+output "arn_grupo_logs_api" {
+  description = "ARN del grupo de CloudWatch Logs de la API."
+  value       = module.compute.arn_grupo_logs_api
 }
 
-output "arn_secreto_aurora_maestro" {
-  description = "ARN del secreto maestro creado por RDS; no es el secreto de aplicación requerido por ECS."
-  value       = try(module.database["principal"].arn_secreto_administrador, null)
+output "identificador_cluster_aurora" {
+  description = "Identificador del clúster Aurora PostgreSQL del entorno dev."
+  value       = module.database.identificador_cluster
+}
+
+output "endpoint_writer_aurora" {
+  description = "Endpoint Writer del clúster Aurora PostgreSQL."
+  value       = module.database.endpoint_writer
+}
+
+output "endpoint_reader_aurora" {
+  description = "Endpoint Reader del clúster Aurora PostgreSQL."
+  value       = module.database.endpoint_reader
+}
+
+output "puerto_aurora" {
+  description = "Puerto PostgreSQL del clúster Aurora."
+  value       = module.database.puerto
+}
+
+output "arn_secreto_administrador_aurora" {
+  description = "ARN del secreto maestro administrado por RDS; no expone el valor."
+  value       = module.database.arn_secreto_administrador
   sensitive   = true
 }
 
+output "id_bucket_frontend" {
+  description = "Identificador del bucket privado para artefactos del frontend, si la capa está configurada."
+  value       = try(module.s3_frontend["principal"].id_bucket, null)
+}
+
+output "id_distribucion_cloudfront_frontend" {
+  description = "Identificador de la distribución CloudFront del frontend, si está configurada."
+  value       = try(module.cloudfront_frontend["principal"].id_distribucion, null)
+}
+
+output "dominio_cloudfront_frontend" {
+  description = "Nombre DNS de CloudFront para los alias Route 53."
+  value       = try(module.cloudfront_frontend["principal"].dominio_distribucion, null)
+}
+
+output "fqdn_frontend" {
+  description = "Nombres DNS de los alias del frontend, si se configuraron."
+  value       = try(module.route53_frontend["principal"].fqdn_registros, null)
+}
+
+output "seguridad_bucket_frontend" {
+  description = "Propiedades de privacidad, cifrado y versionado del bucket del frontend, si la capa está configurada."
+  value = try({
+    bloqueo_publico   = module.s3_frontend["principal"].bloqueo_acceso_publico
+    algoritmo_cifrado = module.s3_frontend["principal"].algoritmo_cifrado
+    versionado        = module.s3_frontend["principal"].versionado
+  }, null)
+}
+
 output "id_user_pool_cognito" {
-  description = "ID del User Pool Cognito cuando se configura el módulo."
+  description = "Identificador del User Pool Cognito, si está configurado."
   value       = try(module.cognito["principal"].id_user_pool, null)
 }
 
-output "id_cliente_cognito" {
-  description = "ID del cliente público Cognito cuando se configura el módulo."
-  value       = try(module.cognito["principal"].id_cliente, null)
+output "url_api_gateway" {
+  description = "URL de invocación de API Gateway con VPC Link, si está configurada."
+  value       = try(module.api_gateway["principal"].url_invocacion, null)
 }
 
+output "id_vpc_link_api_gateway" {
+  description = "Identificador del VPC Link de API Gateway, si está configurado."
+  value       = try(module.api_gateway["principal"].id_vpc_link, null)
+}
+
+output "arns_reglas_eventbridge" { value = try(module.eventbridge["principal"].arns_reglas, null) }
+output "arns_funciones_lambda" { value = try(module.lambda["principal"].arns_funciones, null) }
+output "arn_topico_sns" { value = try(module.sns["principal"].arn_topico, null) }
+output "arns_flujos_kinesis_video" { value = try(module.kinesis_video["principal"].arns_flujos, null) }
+output "id_plan_backup" { value = try(module.backup["principal"].id_plan, null) }
+
 output "ruta_health_check_api" {
-  description = "Ruta de salud configurada en el Target Group cuando ECS está habilitado."
-  value       = try(module.compute["principal"].ruta_health_check_api, null)
+  description = "Ruta del health check del backend ECS."
+  value       = module.compute.ruta_health_check_api
 }
 
 output "arn_rol_tarea_api" {
-  description = "ARN del rol de aplicación ECS cuando está habilitado el backend."
-  value       = try(module.compute["principal"].arn_rol_tarea, null)
+  description = "ARN del rol de permisos runtime del backend ECS."
+  value       = module.compute.arn_rol_tarea
 }
 
 output "arn_rol_tarea_definicion_api" {
-  description = "ARN del Task Role asociado a la Task Definition cuando ECS está habilitado."
-  value       = try(module.compute["principal"].arn_rol_tarea_definicion, null)
+  description = "ARN del Task Role asignado a la Task Definition."
+  value       = module.compute.arn_rol_tarea_definicion
 }

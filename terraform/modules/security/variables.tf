@@ -25,3 +25,14 @@ variable "cidr_entrada_https" {
     error_message = "Indique al menos un CIDR IPv4 autorizado y alineado; no se admite el rango IPv4 universal."
   }
 }
+
+variable "puerto_postgresql" {
+  description = "Puerto autorizado entre la API y PostgreSQL en el Security Group de datos."
+  type        = number
+  default     = 5432
+
+  validation {
+    condition     = var.puerto_postgresql >= 1 && var.puerto_postgresql <= 65535 && floor(var.puerto_postgresql) == var.puerto_postgresql
+    error_message = "El puerto PostgreSQL debe ser un entero entre 1 y 65535."
+  }
+}

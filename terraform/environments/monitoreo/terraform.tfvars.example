@@ -1,0 +1,18 @@
+# Defina únicamente regiones e identificadores verificados del entorno existente.
+# No se incluyen valores de infraestructura asumidos ni identificadores de ejemplo.
+# aws_region     = "REGION_APROBADA"
+# prefijo_nombre = "PREFIJO_APROBADO"
+
+# Para referenciar el grupo que ya crea Compute para ECS Fargate, use crear=false
+# y el nombre exacto /ecs/<proyecto>/<entorno>/api tras verificarlo.
+# Para un grupo nuevo, use crear=true e indique retencion_dias aprobada.
+# grupos_logs = { ... }
+
+# Active por separado secciones ecs, alb, aurora y kinesis_video únicamente cuando
+# los recursos estén identificados. Para Aurora indique DBInstanceIdentifier;
+# para ALB use los sufijos app/... y targetgroup/... de los ARN.
+# secciones = { ... }
+
+# nombre_dashboard = "NOMBRE_APROBADO" # null deshabilita el dashboard.
+# alarmas = { ... }                   # omitidas: alarmas deshabilitadas.
+# arn_topic_sns = "ARN_TOPIC_EXISTENTE" # null no envía notificaciones.

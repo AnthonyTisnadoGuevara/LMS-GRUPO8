@@ -1,6 +1,6 @@
 # Infraestructura de red de LMSIAC
 
-Terraform administra la VPC, las subredes, las rutas, los NAT Gateway y los grupos de seguridad definidos para el entorno `dev`. La configuración se ejecuta desde `terraform/environments/dev` y compone los módulos `networking` y `security`.
+Terraform administra la VPC, las subredes, las rutas, los NAT Gateway, los grupos de seguridad y la capa de ejecución del backend definida para el entorno `dev`. La configuración se ejecuta desde `terraform/environments/dev` y compone los módulos `networking`, `security` y `compute`.
 
 ## Topología de red
 
@@ -44,6 +44,12 @@ El entorno expone los identificadores y CIDR de la VPC y sus subredes, el Intern
 ## Security Groups
 
 El módulo `security` implementa los flujos TCP 443 hacia el balanceador, TCP 8080 entre balanceador y API y TCP 5432 entre API y PostgreSQL. La API solo tiene egreso a PostgreSQL; los datos no tienen una regla de salida. No hay reglas de entrada desde `0.0.0.0/0` ni acceso SSH o RDP. Consulte [`modules/security/README.md`](modules/security/README.md) para los límites y decisiones institucionales de NACL, IAM, KMS y WAF.
+
+## Cómputo del backend
+
+El módulo [`compute`](modules/compute/README.md) crea el repositorio ECR, el clúster y servicio ECS Fargate del backend, la definición de tarea, el Application Load Balancer HTTPS, CloudWatch Logs y los endpoints privados requeridos para obtener imágenes, secretos y registros. El balanceador ocupa las subredes públicas; las tareas usan las dos subredes privadas de aplicaciones y el Security Group existente. El frontend no se configura como contenedor porque el repositorio no contiene un Dockerfile para ese componente.
+
+La imagen etiquetada debe existir en ECR antes de iniciar el servicio. El certificado ACM, origen HTTPS, capacidad de tarea, cantidad de réplicas, retención de logs y ARN de Secrets Manager se suministran como entradas requeridas, sin valores operativos ficticios. La aplicación ejecuta Flyway al arrancar; solo debe recibir una URL y credenciales PostgreSQL aprobadas para la capa de datos. No se incluye una base de datos en este módulo.
 
 ## Validación local
 

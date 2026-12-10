@@ -53,6 +53,7 @@ output "arn_listener_https_api" {
   value       = aws_lb_listener.https.arn
 }
 
+
 output "arn_balanceador_api" {
   description = "ARN del Application Load Balancer del backend."
   value       = aws_lb.api.arn

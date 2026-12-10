@@ -7,10 +7,10 @@ El módulo `security` administra los Security Groups para las capas de balancead
 | Grupo | Entrada | Salida |
 |---|---|---|
 | Balanceador | TCP 443 desde los CIDR IPv4 autorizados en `cidr_entrada_https`. | TCP 8080 hacia el grupo de la API. |
-| API | TCP 8080 desde el grupo del balanceador. | TCP 5432 hacia el grupo de PostgreSQL. |
-| PostgreSQL | TCP 5432 desde el grupo de la API. | Sin reglas de salida configuradas. |
+| API | TCP 8080 desde el grupo del balanceador. | Puerto PostgreSQL configurable hacia el grupo de datos. |
+| PostgreSQL | Puerto PostgreSQL configurable desde el grupo de la API. | Sin reglas de salida configuradas. |
 
-`cidr_entrada_https` es obligatorio, acepta CIDR IPv4 alineados y rechaza el rango `0.0.0.0/0`. El proyecto no configura SSH ni RDP. El tráfico de salida desde las subredes de datos tampoco tiene una ruta hacia Internet.
+`cidr_entrada_https` es obligatorio, acepta CIDR IPv4 alineados y rechaza el rango `0.0.0.0/0`. El puerto PostgreSQL se comparte con el módulo Aurora desde el entorno `dev`. El proyecto no configura SSH ni RDP. El tráfico de salida desde las subredes de datos tampoco tiene una ruta hacia Internet.
 
 ## NAT y egreso
 

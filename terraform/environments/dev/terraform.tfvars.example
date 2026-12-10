@@ -1,13 +1,13 @@
 # Parámetros vigentes del entorno dev; verifique región y CIDR contra la asignación de red aprobada.
 nombre_proyecto = "lmsiac"
 entorno         = "dev"
-aws_region      = "us-east-1"
+aws_region      = "us-east-2"
 
 cidr_vpc = "10.0.0.0/16"
 
 zonas_disponibilidad = [
-  "us-east-1a",
-  "us-east-1b",
+  "us-east-2a",
+  "us-east-2b",
 ]
 
 cidr_subredes_publicas = [
@@ -25,5 +25,36 @@ cidr_subredes_privadas_datos = [
   "10.0.21.0/24",
 ]
 
+database_provider = "supabase"
+auth_provider     = "local"
+
 # Antes de planificar, agregue aquí el CIDR IPv4 autorizado por la institución o el laboratorio.
 # Incorpore cidr_entrada_https con el CIDR IPv4 autorizado por la institución o el laboratorio.
+
+# La capa compute requiere valores aprobados para: imagen_api_tag, certificado_tls_arn, origen_frontend,
+# cpu_tarea_api, memoria_tarea_api, cantidad_deseada_api, retencion_logs_dias y los seis ARN de secretos.
+# Agregue esos valores solo en el archivo local de variables, nunca incluya valores de secretos aquí.
+
+# Aurora PostgreSQL requiere decisiones aprobadas antes de planificar:
+# version_motor_aurora, nombre_base_datos_aurora, usuario_administrador_aurora,
+# clase_instancia_writer_aurora, clase_instancia_reader_aurora,
+# retencion_backups_aurora_dias, ventana_backup_aurora, ventana_mantenimiento_aurora,
+# exportaciones_logs_aurora, aplicar_cambios_aurora_inmediatamente,
+# permitir_actualizacion_mayor_aurora, actualizar_version_menor_aurora_automaticamente,
+# prioridad_promocion_reader_aurora e identificador_snapshot_final_aurora.
+
+# configuracion_frontend se habilita únicamente después de aprobar:
+# nombre_bucket, dominios, nombres_registro, tipos_registro, id_zona_hospedada,
+# arn_certificado_acm (us-east-1), clase_precio, TTL de caché,
+# umbral WAF, prioridades y grupos de reglas administradas.
+
+# configuracion_cognito requiere una política de identidad aprobada.
+# configuracion_api_gateway requiere además el nombre TLS verificado y la clave de ruta aprobada.
+
+# configuracion_eventbridge requiere bus, patrones/schedules y destinos aprobados.
+# configuracion_lambda requiere artefactos S3, runtime/handler, roles de ejecución y
+# permisos aprobados; no se incluye código ni ARN ficticio.
+# configuracion_sns requiere nombre, cifrado y endpoints/protocolos reales.
+# configuracion_kinesis_video requiere nombres de streams, retención y cifrado aprobados.
+# configuracion_backup requiere vault/plan, rol IAM, ARNs exactos de Aurora/S3,
+# horario, ventanas y retención aprobados. Las capas permanecen null hasta aprobarlos.

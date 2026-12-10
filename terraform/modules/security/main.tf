@@ -70,8 +70,8 @@ resource "aws_vpc_security_group_egress_rule" "aplicacion_a_datos" {
   security_group_id            = aws_security_group.aplicacion.id
   description                  = "La API se comunica con PostgreSQL."
   referenced_security_group_id = aws_security_group.datos.id
-  from_port                    = 5432
-  to_port                      = 5432
+  from_port                    = var.puerto_postgresql
+  to_port                      = var.puerto_postgresql
   ip_protocol                  = "tcp"
 }
 
@@ -79,7 +79,7 @@ resource "aws_vpc_security_group_ingress_rule" "datos_desde_aplicacion" {
   security_group_id            = aws_security_group.datos.id
   description                  = "PostgreSQL acepta tráfico únicamente desde la aplicación."
   referenced_security_group_id = aws_security_group.aplicacion.id
-  from_port                    = 5432
-  to_port                      = 5432
+  from_port                    = var.puerto_postgresql
+  to_port                      = var.puerto_postgresql
   ip_protocol                  = "tcp"
 }
