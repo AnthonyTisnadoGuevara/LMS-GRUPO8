@@ -26,6 +26,21 @@ resource "aws_subnet" "publica" {
   }
 }
 
+resource "aws_subnet" "privada_aplicaciones" {
+  count = 2
+
+  vpc_id            = aws_vpc.principal.id
+  availability_zone = var.zonas_disponibilidad[count.index]
+  cidr_block        = var.cidr_subredes_privadas_aplicaciones[count.index]
+
+  tags = {
+    Name     = "${var.nombre_proyecto}-${var.entorno}-aplicaciones-${count.index + 1}"
+    Proyecto = var.nombre_proyecto
+    Entorno  = var.entorno
+    Tipo     = "privada-aplicaciones"
+  }
+}
+
 output "id_vpc" {
   description = "Identificador de la VPC creada para el entorno."
   value       = aws_vpc.principal.id
