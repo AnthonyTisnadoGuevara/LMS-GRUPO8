@@ -1,1 +1,7 @@
-# Estructura inicial del entorno de desarrollo, todavía sin módulos ni recursos declarados.
+provider "aws" {
+  region = var.aws_region
+}
+
+module "networking" {
+  source = "../../modules/networking"
+}
