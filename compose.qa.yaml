@@ -1,0 +1,51 @@
+services:
+  postgres:
+    image: postgres:16-alpine
+    environment:
+      POSTGRES_DB: lms
+      POSTGRES_USER: postgres
+      POSTGRES_PASSWORD: ${QA_MIGRATION_PASSWORD:?Set QA_MIGRATION_PASSWORD in .env.localtest}
+      LMS_APP_USER: lms_app_qa
+      LMS_APP_PASSWORD: ${QA_DB_PASSWORD:?Set QA_DB_PASSWORD in .env.localtest}
+    volumes:
+      - qa_postgres_data:/var/lib/postgresql/data
+      - ./database/local/init:/docker-entrypoint-initdb.d:ro
+    healthcheck:
+      test: ["CMD-SHELL", "pg_isready -U postgres -d lms"]
+      interval: 5s
+      timeout: 3s
+      retries: 10
+    networks:
+      - qa_internal
+
+  api:
+    build: .
+    environment:
+      SUPABASE_DB_URL: jdbc:postgresql://postgres:5432/lms
+      SUPABASE_DB_USERNAME: lms_app_qa
+      SUPABASE_DB_PASSWORD: ${QA_DB_PASSWORD:?Set QA_DB_PASSWORD in .env.localtest}
+      SUPABASE_MIGRATION_USERNAME: postgres
+      SUPABASE_MIGRATION_PASSWORD: ${QA_MIGRATION_PASSWORD:?Set QA_MIGRATION_PASSWORD in .env.localtest}
+      JWT_SECRET: ${QA_JWT_SECRET:?Set QA_JWT_SECRET in .env.localtest}
+      JWT_ACCESS_EXPIRATION: 900000
+      JWT_REFRESH_EXPIRATION: 2592000000
+      FRONTEND_ORIGIN: http://localhost:5174
+      BOOTSTRAP_ADMIN_ENABLED: ${QA_BOOTSTRAP_ADMIN_ENABLED:-false}
+      BOOTSTRAP_ADMIN_EMAIL: ${QA_BOOTSTRAP_ADMIN_EMAIL:-}
+      BOOTSTRAP_ADMIN_PASSWORD: ${QA_BOOTSTRAP_ADMIN_PASSWORD:-}
+    ports:
+      - "127.0.0.1:8081:8080"
+    depends_on:
+      postgres:
+        condition: service_healthy
+    networks:
+      - qa_internal
+      - qa_host_access
+
+volumes:
+  qa_postgres_data:
+
+networks:
+  qa_internal:
+    internal: true
+  qa_host_access:

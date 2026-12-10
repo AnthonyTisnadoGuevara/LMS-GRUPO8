@@ -1,0 +1,3 @@
+package com.lms.grades.dto;
+import jakarta.validation.constraints.*; import java.math.BigDecimal; import java.time.Instant; import java.util.UUID;
+public final class GradeDtos {private GradeDtos(){} public record Create(@NotNull UUID studentId,@NotBlank @Size(max=200) String title,@NotNull @DecimalMin("0.01") BigDecimal maxScore,@NotNull @DecimalMin("0.00") BigDecimal score,@Size(max=10000) String feedback){} public record View(UUID id,UUID courseId,UUID studentId,String sourceType,UUID submissionId,UUID attemptId,String title,BigDecimal score,BigDecimal maxScore,String feedback,Instant gradedAt){} }
