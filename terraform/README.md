@@ -39,6 +39,8 @@ Terraform valida el formato y alineación IPv4, la cantidad de dos zonas y subre
 
 ## Salidas
 
+El módulo `security` define grupos separados para balanceador, aplicación y datos. Solo permite los flujos HTTPS 443, balanceador a API 8080 y API a PostgreSQL 5432; la API solo tiene egreso hacia el grupo de datos y el grupo de datos no tiene reglas de salida. Consulte [`modules/security/README.md`](modules/security/README.md) para la política, las validaciones y las decisiones pendientes.
+
 El módulo y el entorno `dev` exponen:
 
 - `id_vpc`, `cidr_vpc` y `nombre_vpc`.

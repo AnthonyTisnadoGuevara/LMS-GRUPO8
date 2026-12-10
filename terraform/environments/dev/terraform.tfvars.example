@@ -27,5 +27,6 @@ cidr_subredes_privadas_datos = [
 
 nat_gateway_habilitado = false
 
-# Permite HTTPS desde cualquier IPv4; limite este valor antes de una aplicación real.
-cidr_entrada_https = ["0.0.0.0/0"]
+# Antes de planificar, agregue aquí el CIDR IPv4 autorizado por la institución o el laboratorio.
+# No use un rango de ejemplo como si fuera una dirección autorizada real.
+# cidr_entrada_https = ["<CIDR_IPV4_AUTORIZADO>"]
