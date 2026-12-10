@@ -1,0 +1,28 @@
+# Valores de ejemplo para el entorno de desarrollo; revise región y CIDR antes de usarlos.
+nombre_proyecto = "lmsiac"
+entorno         = "dev"
+aws_region      = "us-east-1"
+
+cidr_vpc = "10.0.0.0/16"
+
+zonas_disponibilidad = [
+  "us-east-1a",
+  "us-east-1b",
+]
+
+cidr_subredes_publicas = [
+  "10.0.0.0/24",
+  "10.0.1.0/24",
+]
+
+cidr_subredes_privadas_aplicaciones = [
+  "10.0.10.0/24",
+  "10.0.11.0/24",
+]
+
+cidr_subredes_privadas_datos = [
+  "10.0.20.0/24",
+  "10.0.21.0/24",
+]
+
+nat_gateway_habilitado = false
