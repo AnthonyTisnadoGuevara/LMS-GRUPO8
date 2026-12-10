@@ -167,3 +167,14 @@ Swagger está habilitado en la configuración actual de desarrollo. No publiques
 - Flyway se ejecuta en el arranque de Spring según `application.properties`. Antes de iniciar, confirma que la URL sea la base local prevista. `scripts/run-backend.ps1` permite solo PostgreSQL local.
 - No ejecutes manualmente los scripts de `database/supabase/` salvo en el proyecto y etapa previstos: algunos cambian roles, permisos, políticas o Storage.
 - La configuración y los comandos de este README son para desarrollo local, no para producción.
+
+## Integración y entrega continuas
+
+La automatización de CI/CD se está preparando mediante GitHub Actions en las ramas `feature/github-actions-ci` y `feature/github-actions-cd`, para revisión por Pull Request hacia `develop`.
+
+- **Integración continua:** configura Java 21 y Maven Wrapper para ejecutar `clean verify`; en el frontend usa Node.js 24, `npm ci`, Vitest y el build de Vite. La validación Terraform ejecuta `terraform fmt -check -recursive`, `terraform init -backend=false`, `terraform validate` y `terraform test` cuando el directorio Terraform y sus pruebas están presentes.
+- **Seguridad:** CodeQL analiza Java y TypeScript/JavaScript. Dependency Review comprueba vulnerabilidades altas o críticas en dependencias modificadas por un Pull Request.
+- **Imagen de backend:** el workflow CD construye la imagen con el `Dockerfile` en ramas `feature/**` y Pull Requests hacia `develop`; esas ejecuciones no la publican.
+- **Despliegue AWS previsto:** la publicación en ECR y el despliegue ECS Fargate requieren activación manual, ambiente protegido, variables de configuración y autenticación OIDC con un rol IAM. No se usan claves AWS permanentes.
+
+La integración CI y el despliegue AWS aún están sujetos a revisión y configuración. El repositorio no incluye actualmente la definición de tarea ECS, el rol OIDC, los nombres de recursos ni las variables de cuenta; por tanto, esta documentación no afirma que exista un despliegue AWS activo. Consulta [la guía de configuración CD](docs/cd.md) para los requisitos pendientes.
