@@ -64,7 +64,7 @@ public class ExamService {
     public ExamView update(UUID examId, Update request) {
         Exam exam = exam(examId);
         access.manageCourse(exam.getCourse());
-        if (attempts.existsByExam_Id(examId)) throw conflict("An exam cannot be edited after an attempt starts");
+        if (attempts.existsByExam_Id(examId)) throw conflict("No se puede editar un examen después de iniciar un intento.");
         validateWindow(request.opensAt(), request.closesAt());
         exam.update(request.title(), request.description(), request.opensAt(), request.closesAt(),
                 request.durationMinutes(), request.maxAttempts(), request.randomizeQuestions());
@@ -100,7 +100,7 @@ public class ExamService {
 
     @Transactional
     public SolutionView updateQuestion(UUID questionId, QuestionCreate request) {
-        Question question = questions.findById(questionId).orElseThrow(() -> notFound("Question not found"));
+        Question question = questions.findById(questionId).orElseThrow(() -> notFound("No se encontró la pregunta."));
         access.manageCourse(question.getExam().getCourse());
         ensureQuestionsEditable(question.getExam().getId());
         validateOptions(request);
@@ -112,7 +112,7 @@ public class ExamService {
 
     @Transactional
     public void deleteQuestion(UUID questionId) {
-        Question question = questions.findById(questionId).orElseThrow(() -> notFound("Question not found"));
+        Question question = questions.findById(questionId).orElseThrow(() -> notFound("No se encontró la pregunta."));
         access.manageCourse(question.getExam().getCourse());
         ensureQuestionsEditable(question.getExam().getId());
         options.deleteAll(options.findByQuestion_IdOrderByPosition(questionId));
@@ -125,7 +125,7 @@ public class ExamService {
         access.requireStudent();
         access.enrollment(exam.getCourse().getId());
         if (attempts.findFirstByExam_IdAndStudent_IdAndStatus(examId, access.actor().getId(), AttemptStatus.IN_PROGRESS).isEmpty())
-            throw new ResponseStatusException(HttpStatus.FORBIDDEN, "Start an exam attempt first");
+            throw new ResponseStatusException(HttpStatus.FORBIDDEN, "Primero debe iniciar un intento del examen.");
         return questions.findByExam_IdOrderByPosition(examId).stream().map(this::questionView).toList();
     }
 
@@ -140,7 +140,7 @@ public class ExamService {
     @Transactional
     public AttemptView start(UUID examId) {
         access.requireStudent();
-        Exam exam = exams.lockById(examId).orElseThrow(() -> notFound("Exam not found"));
+        Exam exam = exams.lockById(examId).orElseThrow(() -> notFound("No se encontró el examen."));
         Profile student = access.actor();
         access.enrollment(exam.getCourse().getId());
         Instant now = Instant.now();
@@ -154,7 +154,7 @@ public class ExamService {
                 || exam.getClosesAt() != null && !now.isBefore(exam.getClosesAt())) throw conflict("Exam is not open");
         if (questions.findByExam_IdOrderByPosition(examId).isEmpty()) throw conflict("Exam has no questions");
         List<ExamAttempt> previous = attempts.findByStudent_IdAndExam_Id(student.getId(), examId);
-        if (previous.size() >= exam.getMaxAttempts()) throw conflict("Maximum attempts reached");
+        if (previous.size() >= exam.getMaxAttempts()) throw conflict("Se alcanzó el máximo de intentos permitidos.");
         Instant deadline = now.plus(Duration.ofMinutes(exam.getDurationMinutes()));
         if (exam.getClosesAt() != null && deadline.isAfter(exam.getClosesAt())) deadline = exam.getClosesAt();
         ExamAttempt attempt = attempts.save(new ExamAttempt(exam, student, previous.size() + 1, now, deadline));
@@ -168,7 +168,7 @@ public class ExamService {
         Profile student = access.actor();
         access.enrollment(exam.getCourse().getId());
         ExamAttempt attempt = attempts.findFirstByExam_IdAndStudent_IdAndStatus(examId, student.getId(), AttemptStatus.IN_PROGRESS)
-                .orElseThrow(() -> notFound("No active attempt"));
+                .orElseThrow(() -> notFound("No hay un intento activo."));
         if (!Instant.now().isBefore(attempt.getDeadlineAt())) expire(attempt);
         return activeView(attempt);
     }
@@ -176,23 +176,23 @@ public class ExamService {
     @Transactional
     public AnswerSavedView saveAnswer(UUID attemptId, UUID questionId, SaveAnswer request) {
         access.requireStudent();
-        ExamAttempt attempt = attempts.lockById(attemptId).orElseThrow(() -> notFound("Attempt not found"));
+        ExamAttempt attempt = attempts.lockById(attemptId).orElseThrow(() -> notFound("No se encontró el intento."));
         verifyStudent(attempt);
-        if (attempt.getStatus() != AttemptStatus.IN_PROGRESS) throw conflict("Attempt is already finished");
+        if (attempt.getStatus() != AttemptStatus.IN_PROGRESS) throw conflict("El intento ya está finalizado.");
         if (!Instant.now().isBefore(attempt.getDeadlineAt())) {
             expire(attempt);
             return new AnswerSavedView(false, attempt.getStatus().name(), attempt.getDeadlineAt());
         }
-        Question question = questions.findById(questionId).orElseThrow(() -> notFound("Question not found"));
-        if (!question.getExam().getId().equals(attempt.getExam().getId())) throw new ResponseStatusException(HttpStatus.BAD_REQUEST, "Question is not part of this exam");
+        Question question = questions.findById(questionId).orElseThrow(() -> notFound("No se encontró la pregunta."));
+        if (!question.getExam().getId().equals(attempt.getExam().getId())) throw new ResponseStatusException(HttpStatus.BAD_REQUEST, "La pregunta no pertenece a este examen.");
         List<UUID> optionIds = request.optionIds() == null ? List.of() : request.optionIds();
-        if (new HashSet<>(optionIds).size() != optionIds.size()) throw new ResponseStatusException(HttpStatus.BAD_REQUEST, "Duplicate option selection");
-        if (question.getType() == QuestionType.ESSAY && !optionIds.isEmpty()) throw new ResponseStatusException(HttpStatus.BAD_REQUEST, "Essay answers cannot select options");
-        if (question.getType() != QuestionType.MULTIPLE_CHOICE && optionIds.size() > 1) throw new ResponseStatusException(HttpStatus.BAD_REQUEST, "Select at most one option");
-        if (question.getType() != QuestionType.ESSAY && request.text() != null && !request.text().isBlank()) throw new ResponseStatusException(HttpStatus.BAD_REQUEST, "Objective answers cannot contain text");
+        if (new HashSet<>(optionIds).size() != optionIds.size()) throw new ResponseStatusException(HttpStatus.BAD_REQUEST, "La selección de alternativas contiene duplicados.");
+        if (question.getType() == QuestionType.ESSAY && !optionIds.isEmpty()) throw new ResponseStatusException(HttpStatus.BAD_REQUEST, "Las respuestas abiertas no pueden seleccionar alternativas.");
+        if (question.getType() != QuestionType.MULTIPLE_CHOICE && optionIds.size() > 1) throw new ResponseStatusException(HttpStatus.BAD_REQUEST, "Seleccione como máximo una alternativa.");
+        if (question.getType() != QuestionType.ESSAY && request.text() != null && !request.text().isBlank()) throw new ResponseStatusException(HttpStatus.BAD_REQUEST, "Las respuestas objetivas no pueden contener texto.");
         List<AnswerOption> available = options.findByQuestion_IdOrderByPosition(questionId);
         Map<UUID, AnswerOption> byId = available.stream().collect(Collectors.toMap(AnswerOption::getId, o -> o));
-        if (!byId.keySet().containsAll(optionIds)) throw new ResponseStatusException(HttpStatus.BAD_REQUEST, "Invalid answer option");
+        if (!byId.keySet().containsAll(optionIds)) throw new ResponseStatusException(HttpStatus.BAD_REQUEST, "La alternativa de respuesta no es válida.");
         ExamAnswer answer = answers.findByAttempt_IdAndQuestion_Id(attemptId, questionId)
                 .orElseGet(() -> new ExamAnswer(attempt, question, null));
         answer.updateAnswer(request.text());
@@ -207,9 +207,9 @@ public class ExamService {
     @Transactional
     public AttemptView submit(UUID attemptId, Submit request) {
         access.requireStudent();
-        ExamAttempt attempt = attempts.lockById(attemptId).orElseThrow(() -> notFound("Attempt not found"));
+        ExamAttempt attempt = attempts.lockById(attemptId).orElseThrow(() -> notFound("No se encontró el intento."));
         verifyStudent(attempt);
-        if (attempt.getStatus() != AttemptStatus.IN_PROGRESS) throw conflict("Attempt is already finished");
+        if (attempt.getStatus() != AttemptStatus.IN_PROGRESS) throw conflict("El intento ya está finalizado.");
         if (!Instant.now().isBefore(attempt.getDeadlineAt())) {
             expire(attempt);
             return attemptView(attempt, false);
@@ -217,9 +217,9 @@ public class ExamService {
         List<Question> examQuestions = questions.findByExam_IdOrderByPosition(attempt.getExam().getId());
         Map<UUID, Answer> submitted = new HashMap<>();
         for (Answer answer : request.answers()) if (submitted.put(answer.questionId(), answer) != null)
-            throw new ResponseStatusException(HttpStatus.BAD_REQUEST, "Duplicate question answer");
+            throw new ResponseStatusException(HttpStatus.BAD_REQUEST, "La respuesta de la pregunta está duplicada.");
         if (submitted.size() != examQuestions.size() || !submitted.keySet().containsAll(examQuestions.stream().map(Question::getId).toList()))
-            throw new ResponseStatusException(HttpStatus.BAD_REQUEST, "Answer every exam question");
+            throw new ResponseStatusException(HttpStatus.BAD_REQUEST, "Responda todas las preguntas del examen.");
         for (Question question : examQuestions) persistAnswer(attempt, question, submitted.get(question.getId()));
         return complete(attempt, false);
     }
@@ -227,7 +227,7 @@ public class ExamService {
     @Transactional
     public AttemptView myAttempt(UUID attemptId) {
         access.requireStudent();
-        ExamAttempt attempt = attempts.lockById(attemptId).orElseThrow(() -> notFound("Attempt not found"));
+        ExamAttempt attempt = attempts.lockById(attemptId).orElseThrow(() -> notFound("No se encontró el intento."));
         verifyStudent(attempt);
         if (attempt.getStatus() == AttemptStatus.IN_PROGRESS && !Instant.now().isBefore(attempt.getDeadlineAt())) expire(attempt);
         return attemptView(attempt, false);
@@ -253,22 +253,22 @@ public class ExamService {
 
     @Transactional
     public AttemptView grade(UUID attemptId, ManualGradeRequest request) {
-        ExamAttempt attempt = attempts.lockById(attemptId).orElseThrow(() -> notFound("Attempt not found"));
+        ExamAttempt attempt = attempts.lockById(attemptId).orElseThrow(() -> notFound("No se encontró el intento."));
         access.manageCourse(attempt.getExam().getCourse());
         if (attempt.getStatus() != AttemptStatus.SUBMITTED && attempt.getStatus() != AttemptStatus.EXPIRED)
-            throw conflict("Attempt is not waiting for manual grading");
+            throw conflict("El intento no está pendiente de calificación manual.");
         Map<UUID, BigDecimal> scores = request.scores();
         List<ExamAnswer> rows = answers.findByAttempt_Id(attemptId);
         Set<UUID> expected = rows.stream().filter(a -> a.getQuestion().getType() == QuestionType.ESSAY && a.getAnswerText() != null && !a.getAnswerText().isBlank())
                 .map(a -> a.getQuestion().getId()).collect(Collectors.toSet());
-        if (scores == null || !scores.keySet().equals(expected)) throw new ResponseStatusException(HttpStatus.BAD_REQUEST, "Provide exactly one score for each answered essay question");
+        if (scores == null || !scores.keySet().equals(expected)) throw new ResponseStatusException(HttpStatus.BAD_REQUEST, "Indique una calificación para cada pregunta abierta respondida.");
         BigDecimal total = BigDecimal.ZERO;
         for (ExamAnswer answer : rows) {
             Question question = answer.getQuestion();
             BigDecimal points = answer.getAwardedPoints() == null ? BigDecimal.ZERO : answer.getAwardedPoints();
             if (question.getType() == QuestionType.ESSAY && expected.contains(question.getId())) {
                 points = scores.get(question.getId());
-                if (points.signum() < 0 || points.compareTo(question.getPoints()) > 0) throw new ResponseStatusException(HttpStatus.BAD_REQUEST, "Score exceeds question maximum");
+                if (points.signum() < 0 || points.compareTo(question.getPoints()) > 0) throw new ResponseStatusException(HttpStatus.BAD_REQUEST, "La calificación supera el puntaje máximo de la pregunta.");
                 answer.grade(points.compareTo(question.getPoints()) == 0, points);
             }
             total = total.add(points);
@@ -281,13 +281,13 @@ public class ExamService {
 
     private void persistAnswer(ExamAttempt attempt, Question question, Answer input) {
         List<UUID> ids = input.optionIds() == null ? List.of() : input.optionIds();
-        if (new HashSet<>(ids).size() != ids.size()) throw new ResponseStatusException(HttpStatus.BAD_REQUEST, "Duplicate answer option");
-        if (question.getType() == QuestionType.ESSAY && !ids.isEmpty()) throw new ResponseStatusException(HttpStatus.BAD_REQUEST, "Essay answers cannot select options");
-        if (question.getType() != QuestionType.MULTIPLE_CHOICE && ids.size() > 1) throw new ResponseStatusException(HttpStatus.BAD_REQUEST, "Select at most one option");
-        if (question.getType() != QuestionType.ESSAY && input.text() != null && !input.text().isBlank()) throw new ResponseStatusException(HttpStatus.BAD_REQUEST, "Objective answers cannot contain text");
+        if (new HashSet<>(ids).size() != ids.size()) throw new ResponseStatusException(HttpStatus.BAD_REQUEST, "La alternativa de respuesta está duplicada.");
+        if (question.getType() == QuestionType.ESSAY && !ids.isEmpty()) throw new ResponseStatusException(HttpStatus.BAD_REQUEST, "Las respuestas abiertas no pueden seleccionar alternativas.");
+        if (question.getType() != QuestionType.MULTIPLE_CHOICE && ids.size() > 1) throw new ResponseStatusException(HttpStatus.BAD_REQUEST, "Seleccione como máximo una alternativa.");
+        if (question.getType() != QuestionType.ESSAY && input.text() != null && !input.text().isBlank()) throw new ResponseStatusException(HttpStatus.BAD_REQUEST, "Las respuestas objetivas no pueden contener texto.");
         List<AnswerOption> all = options.findByQuestion_IdOrderByPosition(question.getId());
         Map<UUID, AnswerOption> byId = all.stream().collect(Collectors.toMap(AnswerOption::getId, o -> o));
-        if (!byId.keySet().containsAll(ids)) throw new ResponseStatusException(HttpStatus.BAD_REQUEST, "Invalid answer option");
+        if (!byId.keySet().containsAll(ids)) throw new ResponseStatusException(HttpStatus.BAD_REQUEST, "La alternativa de respuesta no es válida.");
         ExamAnswer row = answers.findByAttempt_IdAndQuestion_Id(attempt.getId(), question.getId())
                 .orElseGet(() -> new ExamAnswer(attempt, question, null));
         row.updateAnswer(input.text());
@@ -349,29 +349,29 @@ public class ExamService {
     }
 
     private void verifyStudent(ExamAttempt attempt) {
-        if (!attempt.getStudent().getId().equals(access.actor().getId())) throw new ResponseStatusException(HttpStatus.FORBIDDEN, "Attempt belongs to another student");
+        if (!attempt.getStudent().getId().equals(access.actor().getId())) throw new ResponseStatusException(HttpStatus.FORBIDDEN, "El intento pertenece a otro estudiante.");
     }
     private BigDecimal examMax(Exam exam) { return questions.findByExam_IdOrderByPosition(exam.getId()).stream().map(Question::getPoints).reduce(BigDecimal.ZERO, BigDecimal::add); }
-    private void validateWindow(Instant opens, Instant closes) { if (opens != null && closes != null && !closes.isAfter(opens)) throw new ResponseStatusException(HttpStatus.BAD_REQUEST, "Close time must follow open time"); }
+    private void validateWindow(Instant opens, Instant closes) { if (opens != null && closes != null && !closes.isAfter(opens)) throw new ResponseStatusException(HttpStatus.BAD_REQUEST, "La hora de cierre debe ser posterior a la hora de apertura."); }
     private LearningModule moduleForCourse(UUID moduleId, Course course) {
         if (moduleId == null) return null;
-        LearningModule module = modules.findById(moduleId).orElseThrow(() -> notFound("Module not found"));
-        if (!module.getCourse().getId().equals(course.getId())) throw new ResponseStatusException(HttpStatus.BAD_REQUEST, "Module must belong to course");
+        LearningModule module = modules.findById(moduleId).orElseThrow(() -> notFound("No se encontró el módulo."));
+        if (!module.getCourse().getId().equals(course.getId())) throw new ResponseStatusException(HttpStatus.BAD_REQUEST, "El módulo debe pertenecer al curso.");
         return module;
     }
-    private void ensureQuestionsEditable(UUID examId) { if (attempts.existsByExam_Id(examId)) throw conflict("Questions cannot change after an attempt starts"); }
+    private void ensureQuestionsEditable(UUID examId) { if (attempts.existsByExam_Id(examId)) throw conflict("No se pueden modificar las preguntas después de iniciar un intento."); }
     private void validateOptions(QuestionCreate request) {
         List<OptionCreate> choices = request.options() == null ? List.of() : request.options();
-        if (request.type() == QuestionType.TRUE_FALSE && (choices.size() != 2 || choices.stream().map(OptionCreate::text).map(String::toLowerCase).collect(Collectors.toSet()).size() != 2)) throw new ResponseStatusException(HttpStatus.BAD_REQUEST, "True/false questions require two distinct options");
-        if (request.type() != QuestionType.ESSAY && choices.size() < 2) throw new ResponseStatusException(HttpStatus.BAD_REQUEST, "Objective questions require at least two options");
-        if ((request.type() == QuestionType.SINGLE_CHOICE || request.type() == QuestionType.TRUE_FALSE) && choices.stream().filter(OptionCreate::correct).count() != 1) throw new ResponseStatusException(HttpStatus.BAD_REQUEST, "Question requires exactly one correct option");
-        if (request.type() == QuestionType.MULTIPLE_CHOICE && choices.stream().noneMatch(OptionCreate::correct)) throw new ResponseStatusException(HttpStatus.BAD_REQUEST, "Question requires a correct option");
-        if (request.type() == QuestionType.ESSAY && !choices.isEmpty()) throw new ResponseStatusException(HttpStatus.BAD_REQUEST, "Essay questions cannot have options");
+        if (request.type() == QuestionType.TRUE_FALSE && (choices.size() != 2 || choices.stream().map(OptionCreate::text).map(String::toLowerCase).collect(Collectors.toSet()).size() != 2)) throw new ResponseStatusException(HttpStatus.BAD_REQUEST, "Las preguntas de verdadero o falso requieren dos alternativas distintas.");
+        if (request.type() != QuestionType.ESSAY && choices.size() < 2) throw new ResponseStatusException(HttpStatus.BAD_REQUEST, "Las preguntas objetivas requieren al menos dos alternativas.");
+        if ((request.type() == QuestionType.SINGLE_CHOICE || request.type() == QuestionType.TRUE_FALSE) && choices.stream().filter(OptionCreate::correct).count() != 1) throw new ResponseStatusException(HttpStatus.BAD_REQUEST, "La pregunta requiere exactamente una alternativa correcta.");
+        if (request.type() == QuestionType.MULTIPLE_CHOICE && choices.stream().noneMatch(OptionCreate::correct)) throw new ResponseStatusException(HttpStatus.BAD_REQUEST, "La pregunta requiere una alternativa correcta.");
+        if (request.type() == QuestionType.ESSAY && !choices.isEmpty()) throw new ResponseStatusException(HttpStatus.BAD_REQUEST, "Las preguntas abiertas no pueden tener alternativas.");
     }
     private List<AnswerOption> optionEntities(Question question, List<OptionCreate> choices) {
         return (choices == null ? List.<OptionCreate>of() : choices).stream().map(o -> new AnswerOption(question, o.text(), o.correct(), o.position())).toList();
     }
-    private Exam exam(UUID id) { return exams.findById(id).orElseThrow(() -> notFound("Exam not found")); }
+    private Exam exam(UUID id) { return exams.findById(id).orElseThrow(() -> notFound("No se encontró el examen.")); }
     private static ResponseStatusException notFound(String message) { return new ResponseStatusException(HttpStatus.NOT_FOUND, message); }
     private static ResponseStatusException conflict(String message) { return new ResponseStatusException(HttpStatus.CONFLICT, message); }
     private static ExamView view(Exam e) { return new ExamView(e.getId(), e.getCourse().getId(), e.getTitle(), e.getDescription(), e.getOpensAt(), e.getClosesAt(), e.getDurationMinutes(), e.getMaxAttempts(), e.isRandomizeQuestions(), e.getStatus().name()); }

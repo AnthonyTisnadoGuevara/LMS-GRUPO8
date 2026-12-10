@@ -3,9 +3,6 @@ resource "aws_security_group" "balanceador" {
   description = "Acceso HTTPS al balanceador y comunicación con la aplicación."
   vpc_id      = var.id_vpc
 
-  ingress = []
-  egress  = []
-
   tags = {
     Name     = "${var.nombre_proyecto}-${var.entorno}-balanceador"
     Proyecto = var.nombre_proyecto
@@ -19,9 +16,6 @@ resource "aws_security_group" "aplicacion" {
   description = "Acceso a la API únicamente desde el balanceador y salida hacia PostgreSQL."
   vpc_id      = var.id_vpc
 
-  ingress = []
-  egress  = []
-
   tags = {
     Name     = "${var.nombre_proyecto}-${var.entorno}-aplicacion"
     Proyecto = var.nombre_proyecto
@@ -34,9 +28,6 @@ resource "aws_security_group" "datos" {
   name        = "${var.nombre_proyecto}-${var.entorno}-datos"
   description = "Acceso a PostgreSQL únicamente desde la aplicación."
   vpc_id      = var.id_vpc
-
-  ingress = []
-  egress  = []
 
   tags = {
     Name     = "${var.nombre_proyecto}-${var.entorno}-datos"

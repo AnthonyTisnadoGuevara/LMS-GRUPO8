@@ -16,8 +16,8 @@ const ReportsPage = lazy(() => import('../pages/ReportsPage').then((module) => (
 
 function LoadingRoute() { return <div className="grid min-h-[50vh] place-items-center text-sm font-medium text-slate-500">Cargando espacio…</div> }
 
-function PendingPage({ title }: { title: string }) {
-  return <><PageHeading title={title} description="Esta sección no tiene una operación equivalente disponible en la API actual." /><Panel title="Integración pendiente"><p className="text-sm leading-6 text-slate-500">El backend todavía no expone los datos o acciones necesarios para esta pantalla. La interfaz no simula resultados ni operaciones.</p></Panel></>
+function PerfilNoDisponible({ title }: { title: string }) {
+  return <><PageHeading title={title} description="La gestión del perfil no está disponible en esta versión." /><Panel title="Perfil no disponible"><p className="text-sm leading-6 text-slate-500">El sistema no ofrece acciones de gestión de perfil para este rol.</p></Panel></>
 }
 
 export function AppRouter() {
@@ -36,7 +36,7 @@ export function AppRouter() {
             <Route path="enrollments" element={<EnrollmentPage />} />
             <Route path="teacher-assignments" element={<TeacherAssignmentsPage />} />
             <Route path="reports" element={<ReportsPage role="ADMIN" />} />
-            <Route path="profile" element={<PendingPage title="Mi perfil" />} />
+            <Route path="profile" element={<PerfilNoDisponible title="Mi perfil" />} />
           </Route>
         </Route>
         <Route element={<RequireRole allowed={['TEACHER']} />}>
@@ -51,7 +51,7 @@ export function AppRouter() {
             <Route path="live-classes" element={<AcademicPage role="TEACHER" section="live-classes" />} />
             <Route path="attendance" element={<AcademicPage role="TEACHER" section="attendance" />} />
             <Route path="reports" element={<ReportsPage role="TEACHER" />} />
-            <Route path="profile" element={<PendingPage title="Mi perfil" />} />
+            <Route path="profile" element={<PerfilNoDisponible title="Mi perfil" />} />
           </Route>
         </Route>
         <Route element={<RequireRole allowed={['STUDENT']} />}>
@@ -66,7 +66,7 @@ export function AppRouter() {
             <Route path="live-classes" element={<AcademicPage role="STUDENT" section="live-classes" />} />
             <Route path="attendance" element={<AcademicPage role="STUDENT" section="attendance" />} />
             <Route path="progress" element={<ReportsPage role="STUDENT" />} />
-            <Route path="profile" element={<PendingPage title="Mi perfil" />} />
+            <Route path="profile" element={<PerfilNoDisponible title="Mi perfil" />} />
           </Route>
         </Route>
       </Route>
