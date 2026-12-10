@@ -124,3 +124,14 @@ variable "nat_gateway_habilitado" {
   type        = bool
   default     = false
 }
+
+variable "cidr_entrada_https" {
+  description = "Bloques IPv4 autorizados para acceder al balanceador de entrada mediante HTTPS."
+  type        = list(string)
+  default     = ["0.0.0.0/0"]
+
+  validation {
+    condition     = length(var.cidr_entrada_https) > 0 && alltrue([for cidr in var.cidr_entrada_https : can(cidrnetmask(cidr))])
+    error_message = "Se debe indicar al menos un bloque CIDR IPv4 válido para el acceso HTTPS."
+  }
+}

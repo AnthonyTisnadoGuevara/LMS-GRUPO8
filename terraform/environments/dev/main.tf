@@ -15,3 +15,12 @@ module "networking" {
   cidr_subredes_privadas_datos        = var.cidr_subredes_privadas_datos
   nat_gateway_habilitado              = var.nat_gateway_habilitado
 }
+
+module "security" {
+  source = "../../modules/security"
+
+  id_vpc             = module.networking.id_vpc
+  nombre_proyecto    = var.nombre_proyecto
+  entorno            = var.entorno
+  cidr_entrada_https = var.cidr_entrada_https
+}

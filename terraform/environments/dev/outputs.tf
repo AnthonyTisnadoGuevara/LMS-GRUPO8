@@ -72,3 +72,18 @@ output "id_nat_gateway" {
   description = "Identificador del NAT Gateway o null cuando está desactivado."
   value       = module.networking.id_nat_gateway
 }
+
+output "id_grupo_balanceador" {
+  description = "Identificador del grupo de seguridad del balanceador."
+  value       = module.security.id_grupo_balanceador
+}
+
+output "id_grupo_aplicacion" {
+  description = "Identificador del grupo de seguridad de la API."
+  value       = module.security.id_grupo_aplicacion
+}
+
+output "id_grupo_datos" {
+  description = "Identificador del grupo de seguridad de PostgreSQL."
+  value       = module.security.id_grupo_datos
+}
