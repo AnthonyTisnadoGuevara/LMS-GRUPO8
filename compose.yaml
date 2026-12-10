@@ -4,8 +4,8 @@ services:
     environment:
       POSTGRES_DB: lms
       POSTGRES_USER: postgres
-      POSTGRES_PASSWORD: ${SUPABASE_MIGRATION_PASSWORD:?Set a database migration password}
-      LMS_APP_PASSWORD: ${SUPABASE_DB_PASSWORD:?Set a runtime database password}
+      POSTGRES_PASSWORD: ${SUPABASE_MIGRATION_PASSWORD:?Configure una contraseña de migración para PostgreSQL}
+      LMS_APP_PASSWORD: ${SUPABASE_DB_PASSWORD:?Configure una contraseña local para el usuario de la aplicación}
     ports: ["127.0.0.1:5432:5432"]
     volumes:
       - postgres_data:/var/lib/postgresql/data
@@ -20,10 +20,10 @@ services:
     environment:
       SUPABASE_DB_URL: jdbc:postgresql://postgres:5432/lms
       SUPABASE_DB_USERNAME: lms_app
-      SUPABASE_DB_PASSWORD: ${SUPABASE_DB_PASSWORD:?Set a runtime database password}
+      SUPABASE_DB_PASSWORD: ${SUPABASE_DB_PASSWORD:?Configure una contraseña local para el usuario de la aplicación}
       SUPABASE_MIGRATION_USERNAME: postgres
-      SUPABASE_MIGRATION_PASSWORD: ${SUPABASE_MIGRATION_PASSWORD:?Set a database migration password}
-      JWT_SECRET: ${JWT_SECRET:?Set JWT_SECRET to base64 key (32+ bytes)}
+      SUPABASE_MIGRATION_PASSWORD: ${SUPABASE_MIGRATION_PASSWORD:?Configure una contraseña para el usuario de migraciones}
+      JWT_SECRET: ${JWT_SECRET:?Configure JWT_SECRET como clave Base64 de al menos 32 bytes}
       JWT_ACCESS_EXPIRATION: ${JWT_ACCESS_EXPIRATION:-900000}
       JWT_REFRESH_EXPIRATION: ${JWT_REFRESH_EXPIRATION:-2592000000}
       BOOTSTRAP_ADMIN_ENABLED: ${BOOTSTRAP_ADMIN_ENABLED:-false}

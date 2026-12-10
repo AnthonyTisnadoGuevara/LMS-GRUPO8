@@ -1,5 +1,5 @@
--- Run read-only in Supabase before deploying V3 to a database with data.
--- Every query should return zero rows. Stop and reconcile records before migration if not.
+-- Ejecute estas consultas de solo lectura antes de aplicar V3 a una base con datos.
+-- Cada consulta debe devolver cero filas. Si hay resultados, concilie los registros antes de migrar.
 SELECT m.id AS material_id, m.course_id, m.module_id, c.course_id AS module_course_id
 FROM materials m JOIN modules c ON c.id = m.module_id
 WHERE m.course_id <> c.course_id;

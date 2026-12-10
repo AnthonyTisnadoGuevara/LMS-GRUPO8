@@ -1,320 +1,320 @@
-# LMSIAC data dictionary
+# Diccionario de datos de LMSIAC
 
-Schema is the post-`V5` PostgreSQL schema defined by Flyway migrations V1–V5. `uuid` primary keys default to `gen_random_uuid()`. `timestamptz` stores an absolute instant. `created_at` and `updated_at` default to `now()` where present; application updates must refresh `updated_at` unless a trigger is added later. `?` means nullable. Foreign key actions are listed where useful.
+El esquema PostgreSQL documentado corresponde a las migraciones Flyway V1–V5. Las claves primarias `uuid` usan `gen_random_uuid()` como valor predeterminado. `timestamptz` almacena un instante absoluto. Las columnas `created_at` y `updated_at` usan `now()` como valor predeterminado cuando existen; JPA actualiza `updated_at` en las entidades correspondientes. El signo `?` indica que la columna admite nulos. Se indican las acciones de las claves foráneas cuando son relevantes.
 
 ## `profiles`
 
-| Column | Type | Rules and meaning |
+| Columna | Tipo | Reglas y significado |
 |---|---|---|
-| id | uuid | PK; generated UUID. |
-| email | varchar(320) | Required, unique login email; application normalizes to lowercase. |
-| password_hash | varchar(100) | Required BCrypt hash; never return via API. |
-| first_name | varchar(100) | Required given name. |
-| last_name | varchar(100) | Required family name. |
-| role | varchar(20) | Required; CHECK `ADMIN`, `TEACHER`, `STUDENT`; maps to Java `Role`. |
-| active | boolean | Required, defaults true; inactive accounts cannot authenticate. |
-| created_at | timestamptz | Required, defaults now. |
-| updated_at | timestamptz | Required, defaults now; JPA lifecycle callback updates it. |
+| id | uuid | Clave primaria (PK); UUID generado. |
+| email | varchar(320) | Obligatorio y único; correo de acceso normalizado a minúsculas por la aplicación. |
+| password_hash | varchar(100) | Obligatorio; hash BCrypt que nunca debe exponerse mediante la API. |
+| first_name | varchar(100) | Obligatorio; nombres de la persona. |
+| last_name | varchar(100) | Obligatorio; apellidos de la persona. |
+| role | varchar(20) | Obligatorio; CHECK `ADMIN`, `TEACHER`, `STUDENT`; corresponde a `Role` en Java. |
+| active | boolean | Obligatorio, predeterminado `true`; las cuentas inactivas no pueden autenticarse. |
+| created_at | timestamptz | Obligatorio; valor predeterminado `now()`. |
+| updated_at | timestamptz | Obligatorio; valor predeterminado `now()`; JPA lo actualiza mediante el ciclo de vida de la entidad. |
 
 ## `refresh_tokens`
 
-| Column | Type | Rules and meaning |
+| Columna | Tipo | Reglas y significado |
 |---|---|---|
-| id | uuid | PK. |
-| profile_id | uuid | Required FK to `profiles`, cascade delete. |
-| token_hash | varchar(64) | Required, unique SHA-256 hex digest. `V3` aligns the former `char(64)` type with JPA. |
-| expires_at | timestamptz | Required expiration. |
-| created_at | timestamptz | Required creation time. |
-| updated_at | timestamptz | Required last update; JPA callback updates it. |
-| revoked_at | timestamptz | ? Revocation instant; null means not explicitly revoked. |
+| id | uuid | Clave primaria (PK). |
+| profile_id | uuid | Obligatorio; FK a `profiles`, con borrado en cascada. |
+| token_hash | varchar(64) | Obligatorio y único; resumen SHA-256 en formato hexadecimal. `V3` alinea el tipo anterior `char(64)` con el mapeo de JPA. |
+| expires_at | timestamptz | Obligatorio; fecha y hora de expiración. |
+| created_at | timestamptz | Obligatorio; fecha y hora de creación. |
+| updated_at | timestamptz | Obligatorio; fecha y hora de la última actualización, actualizada por JPA. |
+| revoked_at | timestamptz | ? Fecha y hora de revocación; `null` indica que no se revocó explícitamente. |
 
 ## `courses`
 
-| Column | Type | Rules and meaning |
+| Columna | Tipo | Reglas y significado |
 |---|---|---|
-| id | uuid | PK. |
-| name | varchar(200) | Required course name. |
-| code | varchar(40) | Required unique course code. |
-| description | text | ? Course description. |
-| image_url | text | ? Image reference. |
-| starts_at | timestamptz | ? Planned start. |
-| ends_at | timestamptz | ? Planned end; after start when both are present. |
-| status | varchar(20) | Required, defaults `DRAFT`; CHECK `DRAFT`, `ACTIVE`, `ARCHIVED`. |
-| created_at | timestamptz | Required creation time. |
-| updated_at | timestamptz | Required update time. |
+| id | uuid | Clave primaria (PK). |
+| name | varchar(200) | Obligatorio; nombre del curso. |
+| code | varchar(40) | Obligatorio y único; código del curso. |
+| description | text | ? Descripción del curso. |
+| image_url | text | ? Referencia de imagen. |
+| starts_at | timestamptz | ? Fecha y hora de inicio programadas. |
+| ends_at | timestamptz | ? Fecha y hora de cierre; posterior al inicio cuando ambas están definidas. |
+| status | varchar(20) | Obligatorio; valor predeterminado `DRAFT`; CHECK `DRAFT`, `ACTIVE`, `ARCHIVED`. |
+| created_at | timestamptz | Obligatorio; fecha y hora de creación. |
+| updated_at | timestamptz | Obligatorio; fecha y hora de actualización. |
 
 ## `course_teachers`
 
-| Column | Type | Rules and meaning |
+| Columna | Tipo | Reglas y significado |
 |---|---|---|
-| course_id | uuid | PK component; FK `courses`, cascade delete. |
-| teacher_id | uuid | PK component; FK `profiles`, restrict delete. Intended teacher profile; role checked by service. |
-| assigned_at | timestamptz | Required assignment time. |
+| course_id | uuid | Parte de la PK; FK a `courses`, con borrado en cascada. |
+| teacher_id | uuid | Parte de la PK; FK a `profiles`, con borrado restringido. El servicio valida que el perfil tenga rol docente. |
+| assigned_at | timestamptz | Obligatorio; fecha y hora de asignación. |
 
 ## `enrollments`
 
-| Column | Type | Rules and meaning |
+| Columna | Tipo | Reglas y significado |
 |---|---|---|
-| id | uuid | PK. |
-| course_id | uuid | Required FK `courses`, cascade delete. |
-| student_id | uuid | Required FK `profiles`, restrict delete. Intended student profile; role checked by service. |
-| status | varchar(20) | Required, defaults `ACTIVE`; CHECK `ACTIVE`, `WITHDRAWN`, `COMPLETED`. |
-| enrolled_at | timestamptz | Required enrollment time. |
-| created_at | timestamptz | Required, added in `V5`, defaults to `now()`. |
-| updated_at | timestamptz | Required update time. |
+| id | uuid | Clave primaria (PK). |
+| course_id | uuid | Obligatorio; FK a `courses`, con borrado en cascada. |
+| student_id | uuid | Obligatorio; FK a `profiles`, con borrado restringido. El servicio valida que el perfil tenga rol de estudiante. |
+| status | varchar(20) | Obligatorio; valor predeterminado `ACTIVE`; CHECK `ACTIVE`, `WITHDRAWN`, `COMPLETED`. |
+| enrolled_at | timestamptz | Obligatorio; fecha y hora de matrícula. |
+| created_at | timestamptz | Obligatorio; incorporado en `V5`, con valor predeterminado `now()`. |
+| updated_at | timestamptz | Obligatorio; fecha y hora de actualización. |
 
-Unique `(course_id, student_id)` prevents duplicate rows; re-enrollment should reactivate the existing row.
+La restricción única `(course_id, student_id)` impide filas duplicadas; una nueva matrícula debe reactivar la fila existente.
 
 ## `modules`
 
-| Column | Type | Rules and meaning |
+| Columna | Tipo | Reglas y significado |
 |---|---|---|
-| id | uuid | PK. |
-| course_id | uuid | Required FK `courses`, cascade delete. |
-| title | varchar(200) | Required module title. |
-| description | text | ? Description. |
-| position | integer | Required, nonnegative, unique within course. |
-| published | boolean | Required, defaults false. |
-| created_at | timestamptz | Required creation time. |
-| updated_at | timestamptz | Required update time. |
+| id | uuid | Clave primaria (PK). |
+| course_id | uuid | Obligatorio; FK a `courses`, con borrado en cascada. |
+| title | varchar(200) | Obligatorio; título del módulo. |
+| description | text | ? Descripción. |
+| position | integer | Obligatorio, no negativo y único dentro del curso. |
+| published | boolean | Obligatorio; valor predeterminado `false`. |
+| created_at | timestamptz | Obligatorio; fecha y hora de creación. |
+| updated_at | timestamptz | Obligatorio; fecha y hora de actualización. |
 
-`V3` adds unique `(course_id, id)` as a composite-FK target.
+`V3` agrega la clave única `(course_id, id)` como destino de una FK compuesta.
 
 ## `lessons`
 
-| Column | Type | Rules and meaning |
+| Columna | Tipo | Reglas y significado |
 |---|---|---|
-| id | uuid | PK. |
-| module_id | uuid | Required FK `modules`, cascade delete. |
-| title | varchar(200) | Required lesson title. |
-| content | text | ? Lesson content. |
-| position | integer | Required, nonnegative, unique within module. |
-| published | boolean | Required, defaults false. |
-| created_at | timestamptz | Required creation time. |
-| updated_at | timestamptz | Required update time. |
+| id | uuid | Clave primaria (PK). |
+| module_id | uuid | Obligatorio; FK a `modules`, con borrado en cascada. |
+| title | varchar(200) | Obligatorio; título de la lección. |
+| content | text | ? Contenido de la lección. |
+| position | integer | Obligatorio, no negativo y único dentro del módulo. |
+| published | boolean | Obligatorio; valor predeterminado `false`. |
+| created_at | timestamptz | Obligatorio; fecha y hora de creación. |
+| updated_at | timestamptz | Obligatorio; fecha y hora de actualización. |
 
-`V3` adds unique `(module_id, id)` for material scope validation.
+`V3` agrega la clave única `(module_id, id)` para validar el alcance de los materiales.
 
 ## `materials`
 
-| Column | Type | Rules and meaning |
+| Columna | Tipo | Reglas y significado |
 |---|---|---|
-| id | uuid | PK. |
-| course_id | uuid | Required FK `courses`, cascade delete. |
-| module_id | uuid | ? Module in the same course (`V3` composite FK), cascade with module. |
-| lesson_id | uuid | ? Lesson in the selected module (`V3` composite FK); requires module_id. |
-| title | varchar(200) | Required material title. |
-| description | text | ? Description. |
-| material_type | varchar(20) | Required CHECK `FILE`, `VIDEO`, `LINK`. |
-| storage_bucket | varchar(100) | ? Private Storage bucket for FILE. |
-| storage_key | text | ? Object key for FILE. |
-| external_url | text | ? Required for VIDEO/LINK. |
-| mime_type | varchar(150) | ? Validated media type. |
-| size_bytes | bigint | ? Nonnegative size. |
-| created_by | uuid | Required FK to creator profile, restrict delete. |
-| deleted_at | timestamptz | ? Logical deletion time. |
-| created_at | timestamptz | Required creation time. |
-| updated_at | timestamptz | Required update time. |
+| id | uuid | Clave primaria (PK). |
+| course_id | uuid | Obligatorio; FK a `courses`, con borrado en cascada. |
+| module_id | uuid | ? Módulo del mismo curso (`V3` define la FK compuesta); se elimina en cascada con el módulo. |
+| lesson_id | uuid | ? Lección del módulo seleccionado (`V3` define la FK compuesta); requiere `module_id`. |
+| title | varchar(200) | Obligatorio; título del material. |
+| description | text | ? Descripción. |
+| material_type | varchar(20) | Obligatorio; CHECK `FILE`, `VIDEO`, `LINK`. |
+| storage_bucket | varchar(100) | ? Bucket privado de Storage para materiales `FILE`. |
+| storage_key | text | ? Clave del objeto para materiales `FILE`. |
+| external_url | text | ? Obligatorio para `VIDEO` y `LINK`. |
+| mime_type | varchar(150) | ? Tipo de medio validado. |
+| size_bytes | bigint | ? Tamaño no negativo. |
+| created_by | uuid | Obligatorio; FK al perfil creador, con borrado restringido. |
+| deleted_at | timestamptz | ? Fecha y hora de eliminación lógica. |
+| created_at | timestamptz | Obligatorio; fecha y hora de creación. |
+| updated_at | timestamptz | Obligatorio; fecha y hora de actualización. |
 
 ## `assignments`
 
-| Column | Type | Rules and meaning |
+| Columna | Tipo | Reglas y significado |
 |---|---|---|
-| id | uuid | PK. |
-| course_id | uuid | Required FK `courses`, cascade delete. |
-| module_id | uuid | ? Module in the same course (`V3` composite FK). |
-| title | varchar(200) | Required assignment title. |
-| description | text | ? Student-facing description. |
-| instructions | text | ? Submission instructions. |
-| published_at | timestamptz | ? Publication time. |
-| due_at | timestamptz | ? Due time; not before publication when both are set. |
-| max_score | numeric(8,2) | Required, greater than zero. |
-| max_attempts | integer | Required, defaults 1, greater than zero. |
-| allow_late | boolean | Required, defaults false. |
-| status | varchar(20) | Required, defaults `DRAFT`; CHECK `DRAFT`, `PUBLISHED`, `CLOSED`. |
-| created_by | uuid | Required FK creator profile, restrict delete. |
-| created_at | timestamptz | Required creation time. |
-| updated_at | timestamptz | Required update time. |
+| id | uuid | Clave primaria (PK). |
+| course_id | uuid | Obligatorio; FK a `courses`, con borrado en cascada. |
+| module_id | uuid | ? Módulo del mismo curso (`V3` define la FK compuesta). |
+| title | varchar(200) | Obligatorio; título de la tarea. |
+| description | text | ? Descripción visible para el estudiante. |
+| instructions | text | ? Instrucciones de entrega. |
+| published_at | timestamptz | ? Fecha y hora de publicación. |
+| due_at | timestamptz | ? Fecha y hora límite; no puede preceder a la publicación cuando ambas están definidas. |
+| max_score | numeric(8,2) | Obligatorio y mayor que cero. |
+| max_attempts | integer | Obligatorio; valor predeterminado `1` y mayor que cero. |
+| allow_late | boolean | Obligatorio; valor predeterminado `false`. |
+| status | varchar(20) | Obligatorio; valor predeterminado `DRAFT`; CHECK `DRAFT`, `PUBLISHED`, `CLOSED`. |
+| created_by | uuid | Obligatorio; FK al perfil creador, con borrado restringido. |
+| created_at | timestamptz | Obligatorio; fecha y hora de creación. |
+| updated_at | timestamptz | Obligatorio; fecha y hora de actualización. |
 
 ## `submissions`
 
-| Column | Type | Rules and meaning |
+| Columna | Tipo | Reglas y significado |
 |---|---|---|
-| id | uuid | PK. |
-| assignment_id | uuid | Required FK `assignments`, cascade delete. |
-| student_id | uuid | Required FK `profiles`, restrict delete. |
-| attempt_number | integer | Required, positive; unique per assignment/student. |
-| submitted_at | timestamptz | Required, defaults now. |
-| comments | text | ? Student comment. |
-| status | varchar(20) | Required CHECK `SUBMITTED`, `LATE`, `GRADED`, `RETURNED`. |
-| score | numeric(8,2) | ? Nonnegative score. |
-| feedback | text | ? Teacher feedback; expose only when authorized/published. |
-| created_at | timestamptz | Required creation time. |
-| updated_at | timestamptz | Required update time. |
+| id | uuid | Clave primaria (PK). |
+| assignment_id | uuid | Obligatorio; FK a `assignments`, con borrado en cascada. |
+| student_id | uuid | Obligatorio; FK a `profiles`, con borrado restringido. |
+| attempt_number | integer | Obligatorio y positivo; único por tarea y estudiante. |
+| submitted_at | timestamptz | Obligatorio; valor predeterminado `now()`. |
+| comments | text | ? Comentario del estudiante. |
+| status | varchar(20) | Obligatorio; CHECK `SUBMITTED`, `LATE`, `GRADED`, `RETURNED`. |
+| score | numeric(8,2) | ? Puntaje no negativo. |
+| feedback | text | ? Observaciones del docente; solo se exponen cuando el acceso está autorizado y el resultado está publicado. |
+| created_at | timestamptz | Obligatorio; fecha y hora de creación. |
+| updated_at | timestamptz | Obligatorio; fecha y hora de actualización. |
 
 ## `exams`
 
-| Column | Type | Rules and meaning |
+| Columna | Tipo | Reglas y significado |
 |---|---|---|
-| id | uuid | PK. |
-| course_id | uuid | Required FK `courses`, cascade delete. |
-| module_id | uuid | ? Module in the same course (`V3` composite FK). |
-| title | varchar(200) | Required exam title. |
-| description | text | ? Description. |
-| opens_at | timestamptz | ? Opening instant. |
-| closes_at | timestamptz | ? Closing instant; after opening when both are set. |
-| duration_minutes | integer | Required and positive. |
-| max_attempts | integer | Required, defaults 1, positive. |
-| randomize_questions | boolean | Required, defaults false. |
-| status | varchar(20) | Required, defaults `DRAFT`; CHECK `DRAFT`, `PUBLISHED`, `CLOSED`. |
-| created_by | uuid | Required FK creator profile, restrict delete. |
-| created_at | timestamptz | Required creation time. |
-| updated_at | timestamptz | Required update time. |
+| id | uuid | Clave primaria (PK). |
+| course_id | uuid | Obligatorio; FK a `courses`, con borrado en cascada. |
+| module_id | uuid | ? Módulo del mismo curso (`V3` define la FK compuesta). |
+| title | varchar(200) | Obligatorio; título del examen. |
+| description | text | ? Descripción. |
+| opens_at | timestamptz | ? Instante de apertura. |
+| closes_at | timestamptz | ? Instante de cierre; posterior a la apertura cuando ambos están definidos. |
+| duration_minutes | integer | Obligatorio y positivo. |
+| max_attempts | integer | Obligatorio; valor predeterminado `1` y positivo. |
+| randomize_questions | boolean | Obligatorio; valor predeterminado `false`. |
+| status | varchar(20) | Obligatorio; valor predeterminado `DRAFT`; CHECK `DRAFT`, `PUBLISHED`, `CLOSED`. |
+| created_by | uuid | Obligatorio; FK al perfil creador, con borrado restringido. |
+| created_at | timestamptz | Obligatorio; fecha y hora de creación. |
+| updated_at | timestamptz | Obligatorio; fecha y hora de actualización. |
 
 ## `questions`
 
-| Column | Type | Rules and meaning |
+| Columna | Tipo | Reglas y significado |
 |---|---|---|
-| id | uuid | PK. |
-| exam_id | uuid | Required FK `exams`, cascade delete. |
-| question_type | varchar(20) | Required CHECK `SINGLE_CHOICE`, `MULTIPLE_CHOICE`, `TRUE_FALSE`, `ESSAY`. |
-| prompt | text | Required prompt. |
-| points | numeric(8,2) | Required, positive. |
-| position | integer | Required, nonnegative, unique within exam. |
-| created_at | timestamptz | Required creation time. |
-| updated_at | timestamptz | Required update time. |
+| id | uuid | Clave primaria (PK). |
+| exam_id | uuid | Obligatorio; FK a `exams`, con borrado en cascada. |
+| question_type | varchar(20) | Obligatorio; CHECK `SINGLE_CHOICE`, `MULTIPLE_CHOICE`, `TRUE_FALSE`, `ESSAY`. |
+| prompt | text | Obligatorio; enunciado de la pregunta. |
+| points | numeric(8,2) | Obligatorio y positivo. |
+| position | integer | Obligatorio, no negativo y único dentro del examen. |
+| created_at | timestamptz | Obligatorio; fecha y hora de creación. |
+| updated_at | timestamptz | Obligatorio; fecha y hora de actualización. |
 
 ## `answer_options`
 
-| Column | Type | Rules and meaning |
+| Columna | Tipo | Reglas y significado |
 |---|---|---|
-| id | uuid | PK. |
-| question_id | uuid | Required FK `questions`, cascade delete. |
-| option_text | text | Required option text. |
-| is_correct | boolean | Required, defaults false; confidential grading data, never student-facing. |
-| position | integer | Required, nonnegative, unique within question. |
-| created_at | timestamptz | Required; added in `V3`. |
-| updated_at | timestamptz | Required; added in `V3`. |
+| id | uuid | Clave primaria (PK). |
+| question_id | uuid | Obligatorio; FK a `questions`, con borrado en cascada. |
+| option_text | text | Obligatorio; texto de la alternativa. |
+| is_correct | boolean | Obligatorio; valor predeterminado `false`. Es información confidencial de calificación y no se expone al estudiante. |
+| position | integer | Obligatorio, no negativo y único dentro de la pregunta. |
+| created_at | timestamptz | Obligatorio; incorporado en `V3`. |
+| updated_at | timestamptz | Obligatorio; incorporado en `V3`. |
 
-## Important indexes and integrity rules
+## Índices y reglas de integridad
 
-The following are the named indexes and constraints established by migrations V1–V5. PostgreSQL also creates indexes to support primary and unique constraints.
+Las migraciones V1–V5 definen los índices y restricciones con nombre. PostgreSQL también crea índices para respaldar las restricciones de clave primaria y unicidad.
 
-- Unique keys: `profiles.email`; `refresh_tokens.token_hash`; `(course_id, teacher_id)` in `course_teachers`; `(course_id, student_id)` in `enrollments`; `(module_id, position)` in `lessons`; `(student_id, assignment_id)` in `submissions`; `(exam_id, student_id, attempt_number)` in `exam_attempts`; `(exam_id, position)` in `questions`; `(question_id, position)` in `answer_options`; `(live_class_id, student_id)` in `attendance`.
-- V3 composite unique keys bind child rows to their parent scope: `uq_modules_course_id`, `uq_lessons_module_id`, `uq_questions_exam_id`, `uq_exam_attempts_exam_id`, `uq_answer_options_question_id`, and `uq_exam_answers_id_question`.
-- V3 composite foreign keys ensure materials, assignments, exams, questions, attempts, answers, and selected options reference records in the same course, module, exam, question, or attempt as applicable. See the column descriptions above for each relationship.
-- Checks constrain role and status values, positive ordering/durations/attempt numbers, nonnegative scores and points, and valid score ranges. `materials` has a V3 check for its course/module/lesson hierarchy. Grades cannot reference both a submission and an exam attempt at once.
-- Named lookup indexes include `idx_refresh_tokens_profile`, `idx_course_teachers_teacher`, `idx_enrollments_student_status`, `idx_materials_course`, `idx_materials_module`, `idx_materials_lesson`, `idx_assignments_course_due`, `idx_assignments_module`, `idx_submissions_student`, `idx_submissions_assignment_status`, `idx_exams_course_open_close`, `idx_exams_module`, `idx_exam_attempts_student`, `idx_answer_options_question`, `idx_exam_answers_question`, `idx_exam_answer_options_question`, `idx_exam_answer_options_option`, `idx_grades_student_course`, `idx_grades_course_student`, `idx_grades_graded_by`, `idx_live_classes_course_start`, `idx_live_classes_teacher_start`, `idx_attendance_student`, and `idx_notifications_recipient_unread`.
-- Partial indexes cover active/non-deleted materials, assignments with a module, exams with a module, unread notifications, and unique active storage object keys (`uq_materials_active_storage_object`). These predicates are defined by the migrations.
+- Claves únicas: `profiles.email`; `refresh_tokens.token_hash`; `(course_id, teacher_id)` en `course_teachers`; `(course_id, student_id)` en `enrollments`; `(module_id, position)` en `lessons`; `(student_id, assignment_id)` en `submissions`; `(exam_id, student_id, attempt_number)` en `exam_attempts`; `(exam_id, position)` en `questions`; `(question_id, position)` en `answer_options`; `(live_class_id, student_id)` en `attendance`.
+- Las claves únicas compuestas de V3 vinculan los registros hijos con el ámbito de su registro padre: `uq_modules_course_id`, `uq_lessons_module_id`, `uq_questions_exam_id`, `uq_exam_attempts_exam_id`, `uq_answer_options_question_id` y `uq_exam_answers_id_question`.
+- Las claves foráneas compuestas de V3 exigen que materiales, tareas, exámenes, preguntas, intentos, respuestas y alternativas seleccionadas pertenezcan al curso, módulo, examen, pregunta o intento correspondiente. Consulte la descripción de cada columna para conocer la relación.
+- Las restricciones CHECK limitan los roles y estados, exigen posiciones, duraciones y números de intento positivos, puntajes y puntos no negativos y rangos de calificación válidos. `materials` incluye en V3 una comprobación de la jerarquía curso/módulo/lección. Una calificación no puede referenciar simultáneamente una entrega y un intento de examen.
+- Los índices de búsqueda con nombre incluyen `idx_refresh_tokens_profile`, `idx_course_teachers_teacher`, `idx_enrollments_student_status`, `idx_materials_course`, `idx_materials_module`, `idx_materials_lesson`, `idx_assignments_course_due`, `idx_assignments_module`, `idx_submissions_student`, `idx_submissions_assignment_status`, `idx_exams_course_open_close`, `idx_exams_module`, `idx_exam_attempts_student`, `idx_answer_options_question`, `idx_exam_answers_question`, `idx_exam_answer_options_question`, `idx_exam_answer_options_option`, `idx_grades_student_course`, `idx_grades_course_student`, `idx_grades_graded_by`, `idx_live_classes_course_start`, `idx_live_classes_teacher_start`, `idx_attendance_student` y `idx_notifications_recipient_unread`.
+- Los índices parciales abarcan materiales activos/no eliminados, tareas con módulo, exámenes con módulo, notificaciones no leídas y claves únicas de objetos Storage activos (`uq_materials_active_storage_object`). Las migraciones definen sus predicados.
 
-## Row-level security and runtime grants
+## Seguridad a nivel de fila y permisos del rol de ejecución
 
-V3 enables RLS on the academic tables. V4 adds the `lms_backend_access` policy for `lms_app` and grants that runtime role CRUD access to the academic tables when the role exists. The policy permits the backend role at the SQL layer; per-user and per-role authorization is enforced by the Spring application. `profiles` and `refresh_tokens` are handled separately by the migration grants. Do not expose the database runtime credentials to the browser.
+V3 habilita RLS en las tablas académicas. V4 agrega la política `lms_backend_access` para `lms_app` y concede permisos CRUD sobre esas tablas cuando el rol existe. La política autoriza al rol del backend en la capa SQL; la aplicación Spring aplica la autorización por usuario y rol. Los permisos de `profiles` y `refresh_tokens` se definen por separado en las migraciones. No exponga las credenciales de ejecución de la base de datos al navegador.
 
 ## `exam_attempts`
 
-| Column | Type | Rules and meaning |
+| Columna | Tipo | Reglas y significado |
 |---|---|---|
-| id | uuid | PK. |
-| exam_id | uuid | Required FK `exams`, cascade delete. |
-| student_id | uuid | Required FK `profiles`, restrict delete. |
-| attempt_number | integer | Required, positive, unique per exam/student. |
-| started_at | timestamptz | Required, defaults now. |
-| deadline_at | timestamptz | Required, after started_at. |
-| submitted_at | timestamptz | ? Submission time. |
-| status | varchar(20) | Required, defaults `IN_PROGRESS`; CHECK `IN_PROGRESS`, `SUBMITTED`, `GRADED`, `EXPIRED`. |
-| score | numeric(8,2) | ? Nonnegative, confidential until release. |
-| created_at | timestamptz | Required creation time. |
-| updated_at | timestamptz | Required update time. |
+| id | uuid | Clave primaria (PK). |
+| exam_id | uuid | Obligatorio; FK a `exams`, con borrado en cascada. |
+| student_id | uuid | Obligatorio; FK a `profiles`, con borrado restringido. |
+| attempt_number | integer | Obligatorio y positivo; único por examen y estudiante. |
+| started_at | timestamptz | Obligatorio; valor predeterminado `now()`. |
+| deadline_at | timestamptz | Obligatorio; posterior a `started_at`. |
+| submitted_at | timestamptz | ? Fecha y hora de envío. |
+| status | varchar(20) | Obligatorio; valor predeterminado `IN_PROGRESS`; CHECK `IN_PROGRESS`, `SUBMITTED`, `GRADED`, `EXPIRED`. |
+| score | numeric(8,2) | ? No negativo; confidencial hasta la publicación del resultado. |
+| created_at | timestamptz | Obligatorio; fecha y hora de creación. |
+| updated_at | timestamptz | Obligatorio; fecha y hora de actualización. |
 
 ## `exam_answers`
 
-| Column | Type | Rules and meaning |
+| Columna | Tipo | Reglas y significado |
 |---|---|---|
-| id | uuid | PK. |
-| exam_id | uuid | Required; added in `V3` and constrained to match attempt and question exams. |
-| attempt_id | uuid | Required FK to an attempt in `exam_id`, cascade delete. |
-| question_id | uuid | Required FK to a question in `exam_id`, restrict delete. |
-| answer_text | text | ? Free-text response. |
-| is_correct | boolean | ? Confidential grading result; never student-facing before release. |
-| awarded_points | numeric(8,2) | ? Nonnegative, confidential score for this answer. |
-| graded_at | timestamptz | ? Grading instant. |
-| created_at | timestamptz | Required creation time. |
-| updated_at | timestamptz | Required update time. |
+| id | uuid | Clave primaria (PK). |
+| exam_id | uuid | Obligatorio; incorporado en `V3` y restringido para coincidir con los exámenes del intento y la pregunta. |
+| attempt_id | uuid | Obligatorio; FK a un intento del examen indicado por `exam_id`, con borrado en cascada. |
+| question_id | uuid | Obligatorio; FK a una pregunta del examen indicado por `exam_id`, con borrado restringido. |
+| answer_text | text | ? Respuesta de texto libre. |
+| is_correct | boolean | ? Resultado de calificación confidencial; no se muestra al estudiante antes de publicarse. |
+| awarded_points | numeric(8,2) | ? Puntaje no negativo y confidencial para esta respuesta. |
+| graded_at | timestamptz | ? Instante de calificación. |
+| created_at | timestamptz | Obligatorio; fecha y hora de creación. |
+| updated_at | timestamptz | Obligatorio; fecha y hora de actualización. |
 
 ## `exam_answer_options`
 
-Added in `V3` to model selected options for single/multiple-choice answers.
+Incorporada en `V3` para representar las alternativas seleccionadas en respuestas de opción ?nica o múltiple.
 
-| Column | Type | Rules and meaning |
+| Columna | Tipo | Reglas y significado |
 |---|---|---|
-| exam_answer_id | uuid | PK component; composite FK to `exam_answers`, cascade delete. |
-| question_id | uuid | Required; composite FKs ensure option and answer question match. |
-| answer_option_id | uuid | PK component; FK to an option for question_id, restrict delete. |
-| created_at | timestamptz | Required selection creation time. |
+| exam_answer_id | uuid | Parte de la PK; FK compuesta a `exam_answers`, con borrado en cascada. |
+| question_id | uuid | Obligatorio; las FK compuestas exigen que coincidan la pregunta de la alternativa y la respuesta. |
+| answer_option_id | uuid | Parte de la PK; FK a una alternativa de `question_id`, con borrado restringido. |
+| created_at | timestamptz | Obligatorio; fecha y hora de selección. |
 
 ## `grades`
 
-| Column | Type | Rules and meaning |
+| Columna | Tipo | Reglas y significado |
 |---|---|---|
-| id | uuid | PK. |
-| course_id | uuid | Required FK `courses`, cascade delete. |
-| student_id | uuid | Required FK `profiles`, restrict delete. |
-| source_type | varchar(20) | Required CHECK `ASSIGNMENT`, `EXAM`, `MANUAL`. |
-| submission_id | uuid | ? FK `submissions`, set null on deletion. Mutually exclusive with exam_attempt_id. |
-| exam_attempt_id | uuid | ? FK `exam_attempts`, set null on deletion. Mutually exclusive with submission_id. |
-| title | varchar(200) | Required grade label. |
-| score | numeric(8,2) | Required, nonnegative, no greater than max_score. |
-| max_score | numeric(8,2) | Required, positive. |
-| feedback | text | ? Feedback; privacy-controlled. |
-| graded_by | uuid | Required FK grader profile, restrict delete. |
-| graded_at | timestamptz | Required grading instant. |
-| created_at | timestamptz | Required creation time. |
-| updated_at | timestamptz | Required update time. |
+| id | uuid | Clave primaria (PK). |
+| course_id | uuid | Obligatorio; FK a `courses`, con borrado en cascada. |
+| student_id | uuid | Obligatorio; FK a `profiles`, con borrado restringido. |
+| source_type | varchar(20) | Obligatorio; CHECK `ASSIGNMENT`, `EXAM`, `MANUAL`. |
+| submission_id | uuid | ? FK a `submissions`, se establece en `null` al eliminar. Es mutuamente excluyente con `exam_attempt_id`. |
+| exam_attempt_id | uuid | ? FK a `exam_attempts`, se establece en `null` al eliminar. Es mutuamente excluyente con `submission_id`. |
+| title | varchar(200) | Obligatorio; nombre de la calificación. |
+| score | numeric(8,2) | Obligatorio, no negativo y menor o igual que `max_score`. |
+| max_score | numeric(8,2) | Obligatorio y positivo. |
+| feedback | text | ? Observaciones sujetas a controles de privacidad. |
+| graded_by | uuid | Obligatorio; FK al perfil calificador, con borrado restringido. |
+| graded_at | timestamptz | Obligatorio; instante de calificación. |
+| created_at | timestamptz | Obligatorio; fecha y hora de creación. |
+| updated_at | timestamptz | Obligatorio; fecha y hora de actualización. |
 
 ## `live_classes`
 
-| Column | Type | Rules and meaning |
+| Columna | Tipo | Reglas y significado |
 |---|---|---|
-| id | uuid | PK. |
-| course_id | uuid | Required FK `courses`, cascade delete. |
-| teacher_id | uuid | Required FK teacher profile, restrict delete. |
-| title | varchar(200) | Required session title. |
-| description | text | ? Description. |
-| starts_at | timestamptz | Required start instant. |
-| duration_minutes | integer | Required, positive. |
-| access_url | text | Required provider URL; issue only to authorized enrollees. |
-| status | varchar(20) | Required, defaults `SCHEDULED`; CHECK `SCHEDULED`, `LIVE`, `COMPLETED`, `CANCELLED`. |
-| created_at | timestamptz | Required creation time. |
-| updated_at | timestamptz | Required update time. |
+| id | uuid | Clave primaria (PK). |
+| course_id | uuid | Obligatorio; FK a `courses`, con borrado en cascada. |
+| teacher_id | uuid | Obligatorio; FK al perfil docente, con borrado restringido. |
+| title | varchar(200) | Obligatorio; título de la sesión. |
+| description | text | ? Descripción. |
+| starts_at | timestamptz | Obligatorio; instante de inicio. |
+| duration_minutes | integer | Obligatorio y positivo. |
+| access_url | text | Obligatorio; URL del proveedor que solo se entrega a estudiantes con acceso autorizado. |
+| status | varchar(20) | Obligatorio; valor predeterminado `SCHEDULED`; CHECK `SCHEDULED`, `LIVE`, `COMPLETED`, `CANCELLED`. |
+| created_at | timestamptz | Obligatorio; fecha y hora de creación. |
+| updated_at | timestamptz | Obligatorio; fecha y hora de actualización. |
 
 ## `attendance`
 
-| Column | Type | Rules and meaning |
+| Columna | Tipo | Reglas y significado |
 |---|---|---|
-| id | uuid | PK. |
-| live_class_id | uuid | Required FK `live_classes`, cascade delete. |
-| student_id | uuid | Required FK `profiles`, restrict delete. |
-| status | varchar(20) | Required CHECK `PRESENT`, `LATE`, `ABSENT`, `EXCUSED`. |
-| joined_at | timestamptz | ? Join instant. |
-| left_at | timestamptz | ? Leave instant. |
-| marked_by | uuid | ? FK to marker profile, set null on delete. |
-| created_at | timestamptz | Required creation time. |
-| updated_at | timestamptz | Required update time. |
+| id | uuid | Clave primaria (PK). |
+| live_class_id | uuid | Obligatorio; FK a `live_classes`, con borrado en cascada. |
+| student_id | uuid | Obligatorio; FK a `profiles`, con borrado restringido. |
+| status | varchar(20) | Obligatorio; CHECK `PRESENT`, `LATE`, `ABSENT`, `EXCUSED`. |
+| joined_at | timestamptz | ? Instante de ingreso. |
+| left_at | timestamptz | ? Instante de salida. |
+| marked_by | uuid | ? FK al perfil que registró la asistencia; se establece en `null` al eliminar. |
+| created_at | timestamptz | Obligatorio; fecha y hora de creación. |
+| updated_at | timestamptz | Obligatorio; fecha y hora de actualización. |
 
-Unique `(live_class_id, student_id)` permits one attendance record per student/session.
+La restricción única `(live_class_id, student_id)` permite un registro de asistencia por estudiante y sesión.
 
 ## `notifications`
 
-| Column | Type | Rules and meaning |
+| Columna | Tipo | Reglas y significado |
 |---|---|---|
-| id | uuid | PK. |
-| recipient_id | uuid | Required FK `profiles`, cascade delete. |
-| notification_type | varchar(40) | Required application-defined category. |
-| title | varchar(200) | Required title. |
-| message | text | Required message. |
-| resource_type | varchar(40) | ? Related resource kind. |
-| resource_id | uuid | ? Related resource UUID (polymorphic, no FK). |
-| read_at | timestamptz | ? Read instant; null means unread. |
-| created_at | timestamptz | Required creation time. |
-| updated_at | timestamptz | Required; added in `V3`. |
+| id | uuid | Clave primaria (PK). |
+| recipient_id | uuid | Obligatorio; FK a `profiles`, con borrado en cascada. |
+| notification_type | varchar(40) | Obligatorio; categoría definida por la aplicación. |
+| title | varchar(200) | Obligatorio; título. |
+| message | text | Obligatorio; mensaje. |
+| resource_type | varchar(40) | ? Tipo del recurso relacionado. |
+| resource_id | uuid | ? UUID del recurso relacionado (referencia polimórfica, sin FK). |
+| read_at | timestamptz | ? Instante de lectura; `null` indica que no se ha leído. |
+| created_at | timestamptz | Obligatorio; fecha y hora de creación. |
+| updated_at | timestamptz | Obligatorio; incorporado en `V3`. |

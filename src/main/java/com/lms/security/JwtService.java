@@ -6,10 +6,10 @@ import org.springframework.beans.factory.annotation.Value; import org.springfram
 public class JwtService {
  private final SecretKey key; private final long accessExpiration;
  public JwtService(@Value("${lms.jwt.secret}") String secret,@Value("${lms.jwt.access-expiration}") long accessExpiration){
-  if(secret==null||secret.isBlank()) throw new IllegalStateException("JWT_SECRET must be set to a base64 encoded secret");
+  if(secret==null||secret.isBlank()) throw new IllegalStateException("Debe configurar JWT_SECRET con un secreto codificado en Base64.");
   try { byte[] decoded=java.util.Base64.getDecoder().decode(secret); if(decoded.length<32) throw new IllegalArgumentException(); this.key=Keys.hmacShaKeyFor(decoded); }
-  catch(IllegalArgumentException ex){throw new IllegalStateException("JWT_SECRET must be valid base64 containing at least 32 bytes",ex);}
-  if(accessExpiration<60000) throw new IllegalStateException("JWT_ACCESS_EXPIRATION must be at least 60000 ms"); this.accessExpiration=accessExpiration;
+  catch(IllegalArgumentException ex){throw new IllegalStateException("JWT_SECRET debe contener un valor Base64 válido de al menos 32 bytes.",ex);}
+  if(accessExpiration<60000) throw new IllegalStateException("JWT_ACCESS_EXPIRATION debe ser como mínimo de 60000 ms."); this.accessExpiration=accessExpiration;
  }
  public String createAccessToken(Profile profile){Instant now=Instant.now();return Jwts.builder().subject(profile.getId().toString()).claim("role",profile.getRole().name()).issuedAt(Date.from(now)).expiration(Date.from(now.plusMillis(accessExpiration))).signWith(key).compact();}
  public UUID subject(String token){return UUID.fromString(Jwts.parser().verifyWith(key).build().parseSignedClaims(token).getPayload().getSubject());}

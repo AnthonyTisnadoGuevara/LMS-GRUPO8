@@ -51,7 +51,7 @@ public class ReportService {
 
     @Transactional(readOnly=true)
     public Bundle teacher() {
-        if (access.actor().getRole()!=Role.TEACHER) throw new ResponseStatusException(HttpStatus.FORBIDDEN,"Teacher role required");
+        if (access.actor().getRole()!=Role.TEACHER) throw new ResponseStatusException(HttpStatus.FORBIDDEN,"Se requiere el rol de docente.");
         return bundle(courses.findDistinctByTeachers_Id(access.actor().getId()));
     }
 
@@ -65,7 +65,7 @@ public class ReportService {
     @Transactional(readOnly=true)
     public StudentReport mine() {
         Profile student=access.actor();
-        if (student.getRole()!=Role.STUDENT) throw new ResponseStatusException(HttpStatus.FORBIDDEN,"Student role required");
+        if (student.getRole()!=Role.STUDENT) throw new ResponseStatusException(HttpStatus.FORBIDDEN,"Se requiere el rol de estudiante.");
         return studentReport(student);
     }
 
@@ -79,8 +79,8 @@ public class ReportService {
     @Transactional(readOnly=true)
     public StudentReport adminStudent(UUID id) {
         access.admin();
-        Profile student=profiles.findById(id).orElseThrow(()->new ResponseStatusException(HttpStatus.NOT_FOUND,"Student not found"));
-        if (student.getRole()!=Role.STUDENT) throw new ResponseStatusException(HttpStatus.BAD_REQUEST,"Profile is not a student");
+        Profile student=profiles.findById(id).orElseThrow(()->new ResponseStatusException(HttpStatus.NOT_FOUND,"No se encontró el estudiante."));
+        if (student.getRole()!=Role.STUDENT) throw new ResponseStatusException(HttpStatus.BAD_REQUEST,"El perfil no corresponde a un estudiante.");
         return studentReport(student);
     }
 
