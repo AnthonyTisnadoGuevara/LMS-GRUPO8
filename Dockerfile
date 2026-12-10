@@ -7,6 +7,7 @@ RUN mvn -B -DskipTests package
 FROM eclipse-temurin:21-jre@sha256:deee19a121792ea973a52def16ed7c845f981a594df0d6a2720023b0d1ea256b
 WORKDIR /app
 COPY --from=build --chown=10001:10001 /workspace/target/lms-backend-0.1.0-SNAPSHOT.jar /app/app.jar
+COPY --chown=10001:10001 certs/rds-global-bundle.pem /app/certs/rds-global-bundle.pem
 ENV SERVER_PORT=8080
 EXPOSE 8080
 USER 10001:10001

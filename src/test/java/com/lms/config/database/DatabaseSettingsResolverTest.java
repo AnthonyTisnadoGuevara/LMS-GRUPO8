@@ -91,6 +91,29 @@ class DatabaseSettingsResolverTest {
     }
 
     @Test
+    void usesAuroraModuleConnectionOutputsWhenResolvingApplicationSecret() throws Exception {
+        Path certificate = Files.createFile(temporaryDirectory.resolve("rds-ca.pem"));
+        MockEnvironment environment = auroraEnvironment(certificate)
+                .withProperty("lms.database.aurora.credentials-source", "secretsmanager")
+                .withProperty("lms.database.aurora.secret-arn", "secret-arn-fixture")
+                .withProperty("lms.database.aurora.region", "us-east-2")
+                .withProperty("AURORA_DB_HOST", "writer.cluster.example.amazonaws.com")
+                .withProperty("AURORA_DB_PORT", "5432")
+                .withProperty("AURORA_DB_NAME", "lms");
+        String secret = """
+                {"username":"runtime-user-fixture","password":"password-fixture-only",
+                 "migration_username":"migration-user-fixture","migration_password":"migration-password-fixture-only"}
+                """;
+
+        Map<String, Object> settings = DatabaseSettingsResolver.resolve(environment, (arn, region) -> secret);
+
+        assertThat(settings)
+                .containsEntry("spring.datasource.url", "jdbc:postgresql://writer.cluster.example.amazonaws.com:5432/lms")
+                .containsEntry("spring.datasource.username", "runtime-user-fixture")
+                .containsEntry("spring.flyway.user", "migration-user-fixture");
+    }
+
+    @Test
     void environmentPostProcessorOverridesSupabaseSettingsOnlyWhenAuroraIsSelected() throws Exception {
         Path certificate = Files.createFile(temporaryDirectory.resolve("rds-ca.pem"));
         MockEnvironment environment = auroraEnvironment(certificate)

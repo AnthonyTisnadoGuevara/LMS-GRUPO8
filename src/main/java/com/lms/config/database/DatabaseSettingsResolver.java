@@ -27,12 +27,16 @@ final class DatabaseSettingsResolver {
         }
 
         String credentialSource = value(environment, PREFIX + "credentials-source", "secretsmanager").toLowerCase();
-        Map<String, String> credentials = switch (credentialSource) {
+        Map<String, String> credentials = new LinkedHashMap<>(switch (credentialSource) {
             case "secretsmanager" -> loadFromSecretsManager(environment, secretProvider);
             case "environment" -> loadFromEnvironment(environment);
             default -> throw new IllegalStateException(
                     "AURORA_CREDENTIALS_SOURCE debe ser 'secretsmanager' o 'environment'.");
-        };
+        });
+
+        overrideIfPresent(credentials, "host", environment, "AURORA_DB_HOST");
+        overrideIfPresent(credentials, "port", environment, "AURORA_DB_PORT");
+        overrideIfPresent(credentials, "dbname", environment, "AURORA_DB_NAME");
 
         String host = required(credentials, "host");
         String port = required(credentials, "port");
@@ -147,5 +151,12 @@ final class DatabaseSettingsResolver {
     private static String rawValue(Environment environment, String key) {
         String result = environment.getProperty(key);
         return result == null ? "" : result;
+    }
+
+    private static void overrideIfPresent(Map<String, String> values, String key, Environment environment, String property) {
+        String configured = environment.getProperty(property);
+        if (configured != null && !configured.isBlank()) {
+            values.put(key, configured.trim());
+        }
     }
 }
