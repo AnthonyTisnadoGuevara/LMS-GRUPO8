@@ -1,0 +1,9 @@
+# Copiar a terraform.tfvars local (ignorado por Git) y sustituir valores aprobados.
+aws_region      = "REEMPLAZAR_POR_REGION_APROBADA"
+nombre_flujo    = "REEMPLAZAR_POR_NOMBRE_UNICO"
+retencion_horas = 0
+
+# Opcionales: descomentar únicamente con valores aprobados.
+# nombre_dispositivo = "..."
+# tipo_media         = "..."
+# id_clave_kms       = "..."

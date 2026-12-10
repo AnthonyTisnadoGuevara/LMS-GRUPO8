@@ -8,6 +8,8 @@ const roles = [
   { name: 'Estudiantes', description: 'Encuentra tus clases y avanza a tu ritmo.', icon: GraduationCap, tone: 'bg-amber-100 text-amber-700' },
 ]
 
+const apiDocsUrl = import.meta.env.VITE_API_DOCS_URL || (import.meta.env.DEV ? 'http://localhost:8080/swagger-ui/index.html' : '')
+
 export function WelcomePage() {
   return (
     <main className="min-h-screen overflow-hidden bg-[#f7f8fc]">
@@ -36,9 +38,9 @@ export function WelcomePage() {
             Un espacio para enseñar, descubrir y crecer en comunidad. Bienvenido a tu próximo capítulo de aprendizaje.
           </p>
           <div className="mt-9 flex flex-wrap items-center gap-4">
-            <a href="http://localhost:8080/swagger-ui/index.html" target="_blank" rel="noreferrer" className="group inline-flex items-center gap-3 rounded-xl bg-[#5946c7] px-5 py-3.5 text-sm font-semibold text-white shadow-lg shadow-violet-300/50 transition hover:-translate-y-0.5 hover:bg-[#4937b2]">
+            {apiDocsUrl && <a href={apiDocsUrl} target="_blank" rel="noreferrer" className="group inline-flex items-center gap-3 rounded-xl bg-[#5946c7] px-5 py-3.5 text-sm font-semibold text-white shadow-lg shadow-violet-300/50 transition hover:-translate-y-0.5 hover:bg-[#4937b2]">
               Explorar la API <ArrowUpRight size={17} className="transition group-hover:translate-x-0.5 group-hover:-translate-y-0.5" />
-            </a>
+            </a>}
             <span className="text-sm font-medium text-slate-500">Una experiencia hecha para aprender</span>
           </div>
           <div className="mt-12 flex items-center gap-3 border-t border-slate-200/80 pt-6 text-sm text-slate-500">

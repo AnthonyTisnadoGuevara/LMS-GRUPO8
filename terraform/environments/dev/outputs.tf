@@ -183,3 +183,18 @@ output "arns_funciones_lambda" { value = try(module.lambda["principal"].arns_fun
 output "arn_topico_sns" { value = try(module.sns["principal"].arn_topico, null) }
 output "arns_flujos_kinesis_video" { value = try(module.kinesis_video["principal"].arns_flujos, null) }
 output "id_plan_backup" { value = try(module.backup["principal"].id_plan, null) }
+
+output "ruta_health_check_api" {
+  description = "Ruta del health check del backend ECS."
+  value       = module.compute.ruta_health_check_api
+}
+
+output "arn_rol_tarea_api" {
+  description = "ARN del rol de permisos runtime del backend ECS."
+  value       = module.compute.arn_rol_tarea
+}
+
+output "arn_rol_tarea_definicion_api" {
+  description = "ARN del Task Role asignado a la Task Definition."
+  value       = module.compute.arn_rol_tarea_definicion
+}

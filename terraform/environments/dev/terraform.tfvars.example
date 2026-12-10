@@ -1,13 +1,13 @@
 # Parámetros vigentes del entorno dev; verifique región y CIDR contra la asignación de red aprobada.
 nombre_proyecto = "lmsiac"
 entorno         = "dev"
-aws_region      = "us-east-1"
+aws_region      = "us-east-2"
 
 cidr_vpc = "10.0.0.0/16"
 
 zonas_disponibilidad = [
-  "us-east-1a",
-  "us-east-1b",
+  "us-east-2a",
+  "us-east-2b",
 ]
 
 cidr_subredes_publicas = [
@@ -24,6 +24,9 @@ cidr_subredes_privadas_datos = [
   "10.0.20.0/24",
   "10.0.21.0/24",
 ]
+
+database_provider = "supabase"
+auth_provider     = "local"
 
 # Antes de planificar, agregue aquí el CIDR IPv4 autorizado por la institución o el laboratorio.
 # Incorpore cidr_entrada_https con el CIDR IPv4 autorizado por la institución o el laboratorio.

@@ -3,8 +3,10 @@ import com.lms.users.entity.Profile; import com.lms.users.repository.ProfileRepo
 import io.jsonwebtoken.JwtException; import jakarta.servlet.*; import jakarta.servlet.http.*;
 import org.springframework.security.authentication.UsernamePasswordAuthenticationToken; import org.springframework.security.core.context.SecurityContextHolder;
 import org.springframework.stereotype.Component; import org.springframework.web.filter.OncePerRequestFilter;
+import org.springframework.boot.autoconfigure.condition.ConditionalOnProperty;
 import java.io.IOException;
 @Component
+@ConditionalOnProperty(prefix="lms.auth",name="provider",havingValue="local",matchIfMissing=true)
 public class JwtAuthenticationFilter extends OncePerRequestFilter {
  private final JwtService jwt; private final ProfileRepository profiles;
  public JwtAuthenticationFilter(JwtService jwt,ProfileRepository profiles){this.jwt=jwt;this.profiles=profiles;}

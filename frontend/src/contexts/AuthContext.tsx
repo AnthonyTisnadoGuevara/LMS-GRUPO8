@@ -2,6 +2,8 @@ import { createContext, useCallback, useContext, useEffect, useMemo, useState, t
 import { authStorage } from '../services/api/client'
 import { authService } from '../services/api/authService'
 import type { AuthUser, LoginRequest, TokenResponse } from '../types/auth'
+import { apiClient } from '../services/api/client'
+import { isCognitoAuth } from '../services/api/cognito'
 
 interface AuthContextValue {
   user: AuthUser | null
@@ -23,11 +25,14 @@ function readStoredUser(): AuthUser | null {
 }
 
 export function AuthProvider({ children }: { children: ReactNode }) {
-  const [user, setUser] = useState<AuthUser | null>(readStoredUser)
+  const [user, setUser] = useState<AuthUser | null>(() => isCognitoAuth ? null : readStoredUser())
 
   useEffect(() => {
     const expireSession = () => setUser(null)
     window.addEventListener('lms:auth-expired', expireSession)
+    if (isCognitoAuth) {
+      apiClient.get<AuthUser>('/auth/me').then(({ data }) => setUser(data)).catch(() => setUser(null))
+    }
     return () => window.removeEventListener('lms:auth-expired', expireSession)
   }, [])
 

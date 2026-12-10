@@ -49,13 +49,23 @@ module "compute" {
   memoria_tarea                          = var.memoria_tarea_api
   cantidad_deseada                       = var.cantidad_deseada_api
   retencion_logs_dias                    = var.retencion_logs_dias
+  database_provider                      = var.database_provider
+  auth_provider                          = var.auth_provider
+  aurora_secret_arn                      = var.aurora_secret_arn
+  aurora_ssl_root_cert                   = var.aurora_ssl_root_cert
+  aurora_db_host                         = module.database.endpoint_writer
+  aurora_db_port                         = tostring(module.database.puerto)
+  aurora_db_name                         = var.nombre_base_datos_aurora
+  cognito_region                         = var.configuracion_cognito == null ? "" : var.aws_region
+  cognito_user_pool_id                   = var.configuracion_cognito == null ? "" : module.cognito["principal"].id_user_pool
+  cognito_app_client_id                  = var.configuracion_cognito == null ? "" : module.cognito["principal"].id_cliente
   secretos_arn = {
-    SUPABASE_DB_URL       = var.secreto_db_url_arn
-    SUPABASE_DB_USERNAME  = var.secreto_db_usuario_arn
-    SUPABASE_DB_PASSWORD  = var.secreto_db_contrasena_arn
-    DB_MIGRATION_USERNAME = var.secreto_migracion_usuario_arn
-    DB_MIGRATION_PASSWORD = var.secreto_migracion_contrasena_arn
-    JWT_SECRET            = var.secreto_jwt_arn
+    SUPABASE_DB_URL             = var.secreto_db_url_arn
+    SUPABASE_DB_USERNAME        = var.secreto_db_usuario_arn
+    SUPABASE_DB_PASSWORD        = var.secreto_db_contrasena_arn
+    SUPABASE_MIGRATION_USERNAME = var.secreto_migracion_usuario_arn
+    SUPABASE_MIGRATION_PASSWORD = var.secreto_migracion_contrasena_arn
+    JWT_SECRET                  = var.secreto_jwt_arn
   }
 }
 
