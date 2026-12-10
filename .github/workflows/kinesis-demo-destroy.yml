@@ -27,7 +27,8 @@ env:
   TF_DIRECTORY: infra/terraform/kinesis-demo
   DEMO_ENVIRONMENT: ${{ inputs.environment }}
   AWS_REGION: ${{ vars.AWS_REGION }}
-  AWS_ROLE_TO_ASSUME: ${{ vars.AWS_ROLE_TO_ASSUME }}
+  KINESIS_PLAN_ROLE_TO_ASSUME: ${{ vars.KINESIS_PLAN_ROLE_TO_ASSUME }}
+  KINESIS_AWS_ROLE_TO_ASSUME: ${{ vars.KINESIS_AWS_ROLE_TO_ASSUME }}
   AWS_ACCOUNT_ID: ${{ vars.AWS_ACCOUNT_ID }}
   TF_STATE_BUCKET: ${{ vars.TF_STATE_BUCKET }}
   TF_STATE_REGION: ${{ vars.TF_STATE_REGION }}
@@ -51,18 +52,18 @@ jobs:
           DESTROY_GATE: ${{ vars.KINESIS_DESTROY_GATE_ENABLED }}
         run: |
           [[ "$CONFIRMATION" == "ELIMINAR demo" ]] || { echo '::error::Escribe exactamente ELIMINAR demo.'; exit 1; }
-          for nombre in AWS_REGION AWS_ROLE_TO_ASSUME AWS_ACCOUNT_ID TF_STATE_BUCKET TF_STATE_REGION; do
+          for nombre in AWS_REGION KINESIS_PLAN_ROLE_TO_ASSUME AWS_ACCOUNT_ID TF_STATE_BUCKET TF_STATE_REGION; do
             if [[ -z "${!nombre}" ]]; then
               echo "::error::Falta configurar la variable de repositorio $nombre."
               exit 1
             fi
           done
-          [[ "$DESTROY_GATE" == "true" ]] || { echo '::error::Configure y proteja el ambiente kinesis-demo-destroy; después habilite KINESIS_DESTROY_GATE_ENABLED=true.'; exit 1; }
+          [[ "$DESTROY_GATE" == "true" ]] || { echo '::error::Configure y proteja el ambiente kinesis-demo; después habilite KINESIS_DESTROY_GATE_ENABLED=true.'; exit 1; }
 
       - name: Configurar credenciales AWS temporales mediante OIDC
         uses: aws-actions/configure-aws-credentials@v6
         with:
-          role-to-assume: ${{ env.AWS_ROLE_TO_ASSUME }}
+          role-to-assume: ${{ env.KINESIS_PLAN_ROLE_TO_ASSUME }}
           aws-region: ${{ env.AWS_REGION }}
           role-session-name: LMSKinesisDemoDestroyPlan
 
@@ -113,7 +114,7 @@ jobs:
     if: github.ref == 'refs/heads/feature/github-actions-cd'
     runs-on: ubuntu-latest
     environment:
-      name: kinesis-demo-destroy
+      name: kinesis-demo
     permissions:
       contents: read
       id-token: write
@@ -129,7 +130,7 @@ jobs:
         run: |
           [[ "$CONFIRMATION" == "ELIMINAR demo" ]] || { echo '::error::La confirmación del ambiente no coincide.'; exit 1; }
           [[ "$DESTROY_GATE" == "true" ]] || { echo '::error::La compuerta de eliminación no está habilitada.'; exit 1; }
-          for nombre in AWS_REGION AWS_ROLE_TO_ASSUME AWS_ACCOUNT_ID TF_STATE_BUCKET TF_STATE_REGION; do
+          for nombre in AWS_REGION KINESIS_AWS_ROLE_TO_ASSUME AWS_ACCOUNT_ID TF_STATE_BUCKET TF_STATE_REGION; do
             if [[ -z "${!nombre}" ]]; then
               echo "::error::Falta configurar la variable de repositorio $nombre."
               exit 1
@@ -145,7 +146,7 @@ jobs:
       - name: Configurar credenciales AWS temporales mediante OIDC
         uses: aws-actions/configure-aws-credentials@v6
         with:
-          role-to-assume: ${{ env.AWS_ROLE_TO_ASSUME }}
+          role-to-assume: ${{ env.KINESIS_AWS_ROLE_TO_ASSUME }}
           aws-region: ${{ env.AWS_REGION }}
           role-session-name: LMSKinesisDemoDestroy
 
