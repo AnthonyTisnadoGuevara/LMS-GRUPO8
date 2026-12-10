@@ -39,7 +39,7 @@ env:
 jobs:
   plan:
     name: Validar y mostrar el plan
-    if: github.ref == 'refs/heads/feature/consolidacion-final-lms'
+    if: github.ref == 'refs/heads/feature/preparacion-integracion-aws'
     runs-on: ubuntu-latest
     permissions:
       contents: read
@@ -115,7 +115,7 @@ jobs:
 
   apply:
     name: Aplicar unicamente el plan aprobado
-    if: github.ref == 'refs/heads/feature/consolidacion-final-lms' && inputs.operation == 'apply'
+    if: github.ref == 'refs/heads/feature/preparacion-integracion-aws' && inputs.operation == 'apply'
     needs: plan
     runs-on: ubuntu-latest
     environment: kinesis-demo-apply

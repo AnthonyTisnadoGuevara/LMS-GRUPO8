@@ -1,26 +1,26 @@
 # Preparar GitHub Actions y AWS OIDC para Kinesis
 
-Esta guía corresponde a los workflows de demo integrados en `feature/consolidacion-final-lms`. No despliega recursos por sí misma. La demo usa `terraform/demos/kinesis-video` y el módulo compartido `terraform/modules/kinesis-video`; crea un stream y dos políticas IAM con acceso limitado a su ARN. No levanta VPC, ECS, Aurora ni NAT, y no inicia transmisiones.
+Esta guía corresponde a los workflows de demo integrados en `feature/preparacion-integracion-aws`. No despliega recursos por sí misma. La demo usa `terraform/demos/kinesis-video` y el módulo compartido `terraform/modules/kinesis-video`; crea un stream y dos políticas IAM con acceso limitado a su ARN. No levanta VPC, ECS, Aurora ni NAT, y no inicia transmisiones.
 
 ## Workflows unificados
 
 | Archivo | Activación | Protecciones |
 |---|---|---|
 | `.github/workflows/ci.yml` | Push a `feature/**` o `develop`, PR a `develop`, o manual | Maven, frontend, Terraform sin backend remoto y pruebas Python con mocks. No usa OIDC ni llama AWS. |
-| `.github/workflows/kinesis-demo-create.yml` | `workflow_dispatch` con `plan` o `apply`, desde `feature/consolidacion-final-lms` | Plan OIDC de solo lectura. `apply` requiere escribir `APLICAR`, ambiente `kinesis-demo-apply`, gate habilitado y aprobación; aplica el plan guardado. |
-| `.github/workflows/kinesis-demo-destroy.yml` | `workflow_dispatch`, desde `feature/consolidacion-final-lms`, con confirmación `ELIMINAR demo` | Plan de destrucción OIDC de solo lectura; el job de destrucción requiere ambiente `kinesis-demo-destroy`, gate y aprobación; aplica el plan guardado. |
+| `.github/workflows/kinesis-demo-create.yml` | `workflow_dispatch` con `plan` o `apply`, desde `feature/preparacion-integracion-aws` | Plan OIDC de solo lectura. `apply` requiere escribir `APLICAR`, ambiente `kinesis-demo-apply`, gate habilitado y aprobación; aplica el plan guardado. |
+| `.github/workflows/kinesis-demo-destroy.yml` | `workflow_dispatch`, desde `feature/preparacion-integracion-aws`, con confirmación `ELIMINAR demo` | Plan de destrucción OIDC de solo lectura; el job de destrucción requiere ambiente `kinesis-demo-destroy`, gate y aprobación; aplica el plan guardado. |
 | `.github/workflows/cd.yml` | Push a ramas `feature/**` y PR a `develop`; despliegue ECS manual solo desde `develop` | El build automático no publica imagen. El despliegue requiere ambiente protegido y `CD_DEPLOYMENT_ENABLED=true`. |
 
 Los dos flujos Kinesis comparten el grupo de concurrencia `kinesis-video-demo-demo` y el estado `kinesis-video-demo/demo/terraform.tfstate`; por eso no pueden operar sobre el mismo estado al mismo tiempo. Los artefactos de planes expiran en un día. La validación CI usa `terraform init -backend=false`; no requiere estado remoto ni credenciales AWS.
 
-GitHub muestra `workflow_dispatch` cuando el workflow ya existe en la rama predeterminada. Como esta rama aún no se ha integrado, estos workflows no están disponibles para ejecución desde Actions hasta que el equipo revise e integre el PR. Después de integrarlos, selecciona la referencia `feature/consolidacion-final-lms`; el workflow rechaza otras ramas.
+GitHub muestra `workflow_dispatch` cuando el workflow ya existe en la rama predeterminada, que actualmente es `main`. El PR preparado aquí apunta a `develop`; su aprobación e integración allí no publica por sí sola los workflows en `main`. Para despacharlos desde Actions, el equipo debe revisar y aprobar por separado la promoción de estos dos YAML a `main` mediante el proceso normal de PR. Luego se elige `feature/preparacion-integracion-aws` como referencia. Los gates, la confianza OIDC y los ambientes siguen rechazando cualquier otra rama. No se cambia la rama predeterminada ni se omiten controles.
 
 ## Configuración de GitHub
 
 Crea los ambientes `kinesis-demo-apply` y `kinesis-demo-destroy` en Settings → Environments. En cada uno:
 
 1. Añade revisores obligatorios y activa Prevent self-review; evita el bypass de administradores cuando esté disponible.
-2. Restringe la rama autorizada a `feature/consolidacion-final-lms`.
+2. Restringe la rama autorizada a `feature/preparacion-integracion-aws`.
 3. Añade la variable de ambiente `KINESIS_DEMO_APPROVAL_READY=true` solo después de verificar los revisores. Cada ambiente tiene su gate independiente.
 
 Configura estas variables de repositorio en Settings → Secrets and variables → Actions → Variables:
@@ -58,7 +58,7 @@ Comprueba si AWS IAM ya tiene el proveedor `token.actions.githubusercontent.com`
 La confianza del rol de plan debe aceptar únicamente este sujeto (IDs actuales del repositorio):
 
 ```text
-repo:AnthonyTisnadoGuevara@231799337/LMS-GRUPO8@1490662437:ref:refs/heads/feature/consolidacion-final-lms
+repo:AnthonyTisnadoGuevara@231799337/LMS-GRUPO8@1490662437:ref:refs/heads/feature/preparacion-integracion-aws
 ```
 
 El rol de escritura debe aceptar solo los dos sujetos de ambientes protegidos:
@@ -83,7 +83,7 @@ Plantilla de confianza del rol de plan (para el rol de escritura, usa como `sub`
     "Action": "sts:AssumeRoleWithWebIdentity",
     "Condition": { "StringEquals": {
       "token.actions.githubusercontent.com:aud": "sts.amazonaws.com",
-      "token.actions.githubusercontent.com:sub": "repo:AnthonyTisnadoGuevara@231799337/LMS-GRUPO8@1490662437:ref:refs/heads/feature/consolidacion-final-lms"
+      "token.actions.githubusercontent.com:sub": "repo:AnthonyTisnadoGuevara@231799337/LMS-GRUPO8@1490662437:ref:refs/heads/feature/preparacion-integracion-aws"
     }}
   }]
 }

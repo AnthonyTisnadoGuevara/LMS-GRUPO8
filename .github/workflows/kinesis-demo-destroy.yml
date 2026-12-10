@@ -31,7 +31,7 @@ env:
 jobs:
   plan-destroy:
     name: Confirmar destino y mostrar plan de eliminacion
-    if: github.ref == 'refs/heads/feature/consolidacion-final-lms'
+    if: github.ref == 'refs/heads/feature/preparacion-integracion-aws'
     runs-on: ubuntu-latest
     permissions:
       contents: read
@@ -102,7 +102,7 @@ jobs:
 
   destroy:
     name: Aplicar unicamente el plan de eliminacion aprobado
-    if: github.ref == 'refs/heads/feature/consolidacion-final-lms' && inputs.confirmation == 'ELIMINAR demo'
+    if: github.ref == 'refs/heads/feature/preparacion-integracion-aws' && inputs.confirmation == 'ELIMINAR demo'
     needs: plan-destroy
     runs-on: ubuntu-latest
     environment: kinesis-demo-destroy
