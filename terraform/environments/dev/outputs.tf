@@ -12,3 +12,63 @@ output "nombre_vpc" {
   description = "Nombre de la VPC del entorno de desarrollo."
   value       = module.networking.nombre_vpc
 }
+
+output "id_internet_gateway" {
+  description = "Identificador del Internet Gateway del entorno de desarrollo."
+  value       = module.networking.id_internet_gateway
+}
+
+output "ids_subredes_publicas" {
+  description = "Identificadores de las subredes públicas del entorno de desarrollo."
+  value       = module.networking.ids_subredes_publicas
+}
+
+output "cidr_subredes_publicas" {
+  description = "Bloques CIDR de las subredes públicas del entorno de desarrollo."
+  value       = module.networking.cidr_subredes_publicas
+}
+
+output "ids_subredes_privadas_aplicaciones" {
+  description = "Identificadores de las subredes privadas de aplicaciones."
+  value       = module.networking.ids_subredes_privadas_aplicaciones
+}
+
+output "cidr_subredes_privadas_aplicaciones" {
+  description = "Bloques CIDR de las subredes privadas de aplicaciones."
+  value       = module.networking.cidr_subredes_privadas_aplicaciones
+}
+
+output "ids_subredes_privadas_datos" {
+  description = "Identificadores de las subredes privadas de datos."
+  value       = module.networking.ids_subredes_privadas_datos
+}
+
+output "cidr_subredes_privadas_datos" {
+  description = "Bloques CIDR de las subredes privadas de datos."
+  value       = module.networking.cidr_subredes_privadas_datos
+}
+
+output "id_tabla_rutas_publicas" {
+  description = "Identificador de la tabla de rutas públicas."
+  value       = module.networking.id_tabla_rutas_publicas
+}
+
+output "id_tabla_rutas_privadas_aplicaciones" {
+  description = "Identificador de la tabla de rutas privadas de aplicaciones."
+  value       = module.networking.id_tabla_rutas_privadas_aplicaciones
+}
+
+output "id_tabla_rutas_privadas_datos" {
+  description = "Identificador de la tabla de rutas privadas de datos."
+  value       = module.networking.id_tabla_rutas_privadas_datos
+}
+
+output "nat_gateway_habilitado" {
+  description = "Indica si se solicitó habilitar el NAT Gateway."
+  value       = module.networking.nat_gateway_habilitado
+}
+
+output "id_nat_gateway" {
+  description = "Identificador del NAT Gateway o null cuando está desactivado."
+  value       = module.networking.id_nat_gateway
+}

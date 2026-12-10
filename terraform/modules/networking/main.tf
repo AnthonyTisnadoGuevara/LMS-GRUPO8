@@ -163,18 +163,3 @@ resource "aws_route" "privada_aplicaciones_nat" {
   destination_cidr_block = "0.0.0.0/0"
   nat_gateway_id         = aws_nat_gateway.principal[count.index].id
 }
-
-output "id_vpc" {
-  description = "Identificador de la VPC creada para el entorno."
-  value       = aws_vpc.principal.id
-}
-
-output "cidr_vpc" {
-  description = "Bloque CIDR IPv4 de la VPC creada."
-  value       = aws_vpc.principal.cidr_block
-}
-
-output "nombre_vpc" {
-  description = "Nombre asignado a la VPC mediante la etiqueta Name."
-  value       = aws_vpc.principal.tags["Name"]
-}
