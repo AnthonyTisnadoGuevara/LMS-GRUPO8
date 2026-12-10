@@ -51,6 +51,10 @@ mock_provider "aws" {
   }
 }
 
+mock_provider "aws" {
+  alias = "virginia"
+}
+
 run "crea_cluster_privado_writer_reader_y_outputs" {
   command = apply
 

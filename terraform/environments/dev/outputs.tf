@@ -133,3 +133,53 @@ output "arn_secreto_administrador_aurora" {
   value       = module.database.arn_secreto_administrador
   sensitive   = true
 }
+
+output "id_bucket_frontend" {
+  description = "Identificador del bucket privado para artefactos del frontend, si la capa está configurada."
+  value       = try(module.s3_frontend["principal"].id_bucket, null)
+}
+
+output "id_distribucion_cloudfront_frontend" {
+  description = "Identificador de la distribución CloudFront del frontend, si está configurada."
+  value       = try(module.cloudfront_frontend["principal"].id_distribucion, null)
+}
+
+output "dominio_cloudfront_frontend" {
+  description = "Nombre DNS de CloudFront para los alias Route 53."
+  value       = try(module.cloudfront_frontend["principal"].dominio_distribucion, null)
+}
+
+output "fqdn_frontend" {
+  description = "Nombres DNS de los alias del frontend, si se configuraron."
+  value       = try(module.route53_frontend["principal"].fqdn_registros, null)
+}
+
+output "seguridad_bucket_frontend" {
+  description = "Propiedades de privacidad, cifrado y versionado del bucket del frontend, si la capa está configurada."
+  value = try({
+    bloqueo_publico   = module.s3_frontend["principal"].bloqueo_acceso_publico
+    algoritmo_cifrado = module.s3_frontend["principal"].algoritmo_cifrado
+    versionado        = module.s3_frontend["principal"].versionado
+  }, null)
+}
+
+output "id_user_pool_cognito" {
+  description = "Identificador del User Pool Cognito, si está configurado."
+  value       = try(module.cognito["principal"].id_user_pool, null)
+}
+
+output "url_api_gateway" {
+  description = "URL de invocación de API Gateway con VPC Link, si está configurada."
+  value       = try(module.api_gateway["principal"].url_invocacion, null)
+}
+
+output "id_vpc_link_api_gateway" {
+  description = "Identificador del VPC Link de API Gateway, si está configurado."
+  value       = try(module.api_gateway["principal"].id_vpc_link, null)
+}
+
+output "arns_reglas_eventbridge" { value = try(module.eventbridge["principal"].arns_reglas, null) }
+output "arns_funciones_lambda" { value = try(module.lambda["principal"].arns_funciones, null) }
+output "arn_topico_sns" { value = try(module.sns["principal"].arn_topico, null) }
+output "arns_flujos_kinesis_video" { value = try(module.kinesis_video["principal"].arns_flujos, null) }
+output "id_plan_backup" { value = try(module.backup["principal"].id_plan, null) }

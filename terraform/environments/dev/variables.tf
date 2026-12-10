@@ -308,3 +308,119 @@ variable "identificador_snapshot_final_aurora" {
   description = "Identificador aprobado para el snapshot final si se elimina Aurora tras desactivar su protección."
   type        = string
 }
+
+variable "configuracion_frontend" {
+  description = "Configuración aprobada para S3 privado, WAF, CloudFront y Route 53; null mantiene esta capa sin instanciar hasta contar con parámetros."
+  type = object({
+    nombre_bucket                = string
+    dominios                     = list(string)
+    nombres_registro             = list(string)
+    tipos_registro               = set(string)
+    id_zona_hospedada            = string
+    arn_certificado_acm          = string
+    clase_precio                 = string
+    ttl_minimo                   = number
+    ttl_predeterminado           = number
+    ttl_maximo                   = number
+    solicitudes_maximas_por_ip   = number
+    prioridad_limite_solicitudes = number
+    grupos_reglas_administradas = list(object({
+      nombre       = string
+      nombre_grupo = string
+      proveedor    = string
+      prioridad    = number
+      solo_contar  = bool
+    }))
+  })
+  default = null
+
+  validation {
+    condition     = var.configuracion_frontend == null || (length(var.configuracion_frontend.dominios) > 0 && length(var.configuracion_frontend.nombres_registro) > 0)
+    error_message = "La capa frontend requiere al menos un dominio CloudFront y un nombre de registro DNS aprobado."
+  }
+}
+
+variable "configuracion_cognito" {
+  description = "Parámetros aprobados para Cognito; null mantiene el módulo sin instanciar hasta completar política de identidad."
+  type = object({
+    nombre_user_pool       = string
+    nombre_cliente         = string
+    atributos_usuario      = list(string)
+    atributos_verificados  = list(string)
+    configuracion_mfa      = string
+    proteccion_eliminacion = string
+    politica_contrasenas = object({
+      longitud_minima        = number
+      requiere_minusculas    = bool
+      requiere_numeros       = bool
+      requiere_simbolos      = bool
+      requiere_mayusculas    = bool
+      vigencia_temporal_dias = number
+    })
+    flujos_autenticacion        = list(string)
+    flujos_oauth                = list(string)
+    alcances_oauth              = list(string)
+    proveedores_identidad       = list(string)
+    urls_callback               = list(string)
+    urls_cierre_sesion          = list(string)
+    validez_token_acceso        = number
+    validez_token_id            = number
+    validez_token_actualizacion = number
+    unidad_token_acceso         = string
+    unidad_token_id             = string
+    unidad_token_actualizacion  = string
+  })
+  default = null
+}
+
+variable "configuracion_api_gateway" {
+  description = "Configuración de HTTP API privada con VPC Link, listener TLS y JWT Cognito; null mantiene la capa sin instanciar."
+  type = object({
+    nombre_servidor_tls_alb = string
+    clave_ruta              = string
+    nombre_etapa            = string
+  })
+  default = null
+
+  validation {
+    condition     = var.configuracion_api_gateway == null || var.configuracion_cognito != null
+    error_message = "API Gateway requiere la configuración de Cognito para crear el autorizador JWT."
+  }
+}
+
+variable "configuracion_eventbridge" {
+  description = "Bus, reglas y destinos aprobados de EventBridge; null no instancia recursos."
+  type = object({
+    nombre_bus = string
+    reglas     = map(object({ descripcion = string, patron_evento = optional(string), expresion_programacion = optional(string), habilitada = bool }))
+    destinos   = optional(map(object({ regla = string, arn_destino = string, arn_rol = optional(string) })), {})
+  })
+  default = null
+}
+
+variable "configuracion_lambda" {
+  description = "Paquetes, runtimes, handlers, roles y variables aprobados para Lambdas; null no instancia recursos."
+  type = object({
+    funciones            = map(object({ arn_rol_ejecucion = string, bucket_paquete = string, clave_paquete = string, version_paquete = optional(string), runtime = string, handler = string, timeout = number, memoria = number, publicar = bool, arquitecturas = list(string), variables_entorno = map(string) }))
+    permisos_eventbridge = optional(map(object({ funcion = string, arn_regla = string })), {})
+  })
+  default = null
+}
+
+variable "configuracion_sns" {
+  description = "Configuración aprobada del tópico y suscripciones SNS; null no instancia recursos."
+  type        = object({ nombre = string, id_clave_kms = optional(string, ""), suscripciones = optional(map(object({ protocolo = string, endpoint = string })), {}) })
+  default     = null
+}
+
+variable "configuracion_kinesis_video" {
+  description = "Flujos Kinesis Video Streams y parámetros aprobados; null no instancia recursos."
+  type        = object({ flujos = map(object({ retencion_horas = number, nombre_dispositivo = optional(string), tipo_media = optional(string), id_clave_kms = optional(string) })) })
+  default     = null
+}
+
+variable "configuracion_backup" {
+  description = "Plan y selección AWS Backup para ARNs aprobados de Aurora y S3; null no instancia recursos."
+  type        = object({ nombre_vault = string, nombre_plan = string, nombre_regla = string, nombre_seleccion = string, arn_rol_backup = string, arns_recursos = set(string), programacion = string, ventana_inicio_minutos = number, ventana_completado_minutos = number, backup_continuo = bool, retencion_dias = number, arn_clave_kms = optional(string) })
+  default     = null
+}

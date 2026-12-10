@@ -30,6 +30,10 @@ mock_provider "aws" {
   }
 }
 
+mock_provider "aws" {
+  alias = "virginia"
+}
+
 # Valores simulados de Aurora para validar módulos sin crear recursos reales.
 variables {
   version_motor_aurora                            = "version-simulada"
